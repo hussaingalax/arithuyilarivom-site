@@ -143,3 +143,7 @@
 .lead-subnav{margin:0;border:0;padding:0;background:transparent}
 #adminLeadFilters{margin-bottom:14px}.filter-collapsed{display:none!important}
 @media(max-width:600px){.lead-subnav-wrap{align-items:flex-start;flex-direction:column}.lead-main-tab{flex:1 1 auto}}
+
+/* 8 Week Joined list toolbar */
+.joined-student-toolbar{grid-template-columns:minmax(180px,1fr) auto}
+@media(max-width:600px){.joined-student-toolbar{grid-template-columns:1fr}}
