@@ -91,14 +91,23 @@
   </button>
 
       
-      <nav class="tabs" aria-label="CRM sections">
-        <button class="tab active" data-tab="leadsView" type="button">Leads</button>
-        <button class="tab" data-tab="callsView" type="button">Daily Calls</button>
-        <button class="tab admin-only hidden" data-tab="reviewView" type="button">Evening Review</button>
-             </nav>
+      <nav class="lead-main-nav" aria-label="Lead management sections">
+        <button id="leadStageMainTab" class="lead-main-tab active" type="button">Lead Stage</button>
+        <button class="lead-main-tab is-planned" type="button" disabled title="Next implementation phase">8 Week</button>
+        <button class="lead-main-tab is-planned" type="button" disabled title="Next implementation phase">8 Week Joined</button>
+        <button id="toggleLeadFilters" class="lead-main-tab" type="button" aria-expanded="false">Filter</button>
+      </nav>
+      <div class="lead-subnav-wrap">
+        <div class="lead-subnav-heading">Lead Stage</div>
+        <nav class="tabs lead-subnav" aria-label="Lead Stage views">
+          <button class="tab active" data-tab="leadsView" type="button">Lead List</button>
+          <button class="tab" data-tab="callsView" type="button">Daily Calls</button>
+          <button class="tab admin-only hidden" data-tab="reviewView" type="button">Evening Review</button>
+        </nav>
+      </div>
 
       <section id="leadsView" class="view">
-        <div class="section-heading"><div><h2>Lead management</h2><p class="muted">Add leads and maintain the sales pipeline.</p></div><button id="toggleLeadForm" class="button button-primary" type="button">+ Add lead</button></div>
+        <div class="section-heading"><div><h2>Lead management</h2><p class="muted">Leads who have not attended the free class.</p></div><button id="toggleLeadForm" class="button button-primary" type="button">+ New Lead</button></div>
         <form id="leadForm" class="panel form-grid hidden">
           <input id="leadId" type="hidden">
           <div><label for="leadName">Full name *</label><input id="leadName" required maxlength="160"></div>
@@ -121,7 +130,7 @@
         </form>
 
        
-        <section id="adminLeadFilters" class="panel admin-only hidden">
+        <section id="adminLeadFilters" class="panel admin-only hidden filter-collapsed">
           <div class="filter-heading"><strong>Advanced lead filters</strong><span id="leadFilterCount" class="filter-count">Showing — of — leads</span></div>
           <div class="filter-grid">
             <div><label for="filterFreeClassDate">Free direct class date</label><input id="filterFreeClassDate" type="date"></div>
