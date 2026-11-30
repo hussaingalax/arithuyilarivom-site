@@ -92,9 +92,9 @@
 
       
       <nav class="lead-main-nav" aria-label="Lead management sections">
-        <button id="leadStageMainTab" class="lead-main-tab active" type="button">Lead Stage</button>
-        <button class="lead-main-tab is-planned" type="button" disabled title="Next implementation phase">8 Week</button>
-        <button class="lead-main-tab is-planned" type="button" disabled title="Next implementation phase">8 Week Joined</button>
+        <button id="leadStageMainTab" class="lead-main-tab active" data-lead-segment="lead_stage" type="button">Lead Stage</button>
+        <button id="eightWeekMainTab" class="lead-main-tab" data-lead-segment="eight_week" type="button">8 Week</button>
+        <button id="eightWeekJoinedMainTab" class="lead-main-tab admin-only hidden" data-lead-segment="eight_week_joined" type="button">8 Week Joined</button>
         <button id="toggleLeadFilters" class="lead-main-tab" type="button" aria-expanded="false">Filter</button>
       </nav>
       <div class="lead-subnav-wrap">
@@ -105,6 +105,15 @@
           <button class="tab admin-only hidden" data-tab="reviewView" type="button">Evening Review</button>
         </nav>
       </div>
+
+      <section id="joinedStudentsView" class="view hidden">
+        <div class="section-heading"><div><h2>8 Week Joined</h2><p class="muted">Students registered in Student Management.</p></div></div>
+        <div class="toolbar panel joined-student-toolbar">
+          <input id="joinedStudentSearch" type="search" placeholder="Search student name or mobile">
+          <button id="refreshJoinedStudents" class="button button-quiet" type="button">Refresh</button>
+        </div>
+        <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Student</th><th>Mobile</th><th>Batch</th><th>Reference</th><th>8 Week Course</th><th>Added</th></tr></thead><tbody id="joinedStudentsBody"><tr><td colspan="6">Loading joined students…</td></tr></tbody></table></div></div>
+      </section>
 
       <section id="leadsView" class="view">
         <div class="section-heading"><div><h2>Lead management</h2><p class="muted">Leads who have not attended the free class.</p></div><button id="toggleLeadForm" class="button button-primary" type="button">+ New Lead</button></div>
