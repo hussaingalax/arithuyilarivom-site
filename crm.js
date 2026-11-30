@@ -155,7 +155,7 @@
 
   function bindTabs() {
 
-    // Leads module sub-tabs
+    // Lead Stage sub-tabs (Daily Calls and Evening Review stay inside this funnel).
     document.querySelectorAll('#leadsModule .tab').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('#leadsModule .tab').forEach(b =>
@@ -1194,9 +1194,21 @@ async function saveStudent(event) {
     $('loginForm').addEventListener('submit', login);
     $('logoutBtn').addEventListener('click', logout);
     $('leadForm').addEventListener('submit', saveLead);
+    $('leadStageMainTab')?.addEventListener('click', () => {
+      $('leadStageMainTab').classList.add('active');
+      $('leadForm').classList.add('hidden');
+    });
     $('toggleLeadForm').addEventListener('click', () => {
       $('leadForm').classList.toggle('hidden');
       if (!$('leadForm').classList.contains('hidden')) $('leadName').focus();
+    });
+    $('toggleLeadFilters')?.addEventListener('click', () => {
+      const filters = $('adminLeadFilters');
+      if (!filters) return;
+      const willOpen = filters.classList.contains('filter-collapsed');
+      filters.classList.toggle('filter-collapsed', !willOpen);
+      $('toggleLeadFilters').setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) filters.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     $('cancelLeadForm').addEventListener('click', resetLeadForm);
     $('leadSearch').addEventListener('input', renderLeads);
