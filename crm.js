@@ -260,7 +260,7 @@ if (isAdmin()) await loadStudents();
 
   async function loadLeads() {
     let query = sb.from('crm_leads')
-      .select('id,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
+      .select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
       .order('created_at', { ascending: false }).limit(5000);
     if (!isAdmin()) query = query.eq('assigned_to', state.user.id);
     const { data, error, count } = await query;
@@ -345,6 +345,12 @@ fillLeadSelect();
     ).join('');
   }
 
+  function formatLeadCode(lead) {
+    // The database trigger assigns and permanently stores the monthly sequence.
+    // Do not derive this value in the browser: all users must see the same ID.
+    return String(lead?.lead_code || 'ID-PENDING').toUpperCase();
+  }
+
   function normalizedMobile(value) {
     let digits = String(value || '').replace(/\D/g, '');
     if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
@@ -392,7 +398,7 @@ fillLeadSelect();
     const search = $('leadSearch').value.trim().toLowerCase();
     const stage = $('stageFilter').value;
     return getSegmentLeads().filter(l => {
-      const matchSearch = !search || `${l.full_name} ${l.mobile} ${l.location || ''} ${l.source_detail || ''} ${l.interested_program || ''}`.toLowerCase().includes(search);
+      const matchSearch = !search || `${formatLeadCode(l)} ${l.full_name} ${l.mobile} ${l.location || ''} ${l.source_detail || ''} ${l.interested_program || ''}`.toLowerCase().includes(search);
       if (!matchSearch || (stage && l.pipeline_stage !== stage)) return false;
       if (!isAdmin()) return true;
       const equals = (id, value) => !$(id)?.value || String(value ?? '') === $(id).value;
@@ -424,7 +430,7 @@ fillLeadSelect();
         ? `Allocated to ${esc(owner?.display_name || 'Salesperson')}`
         : 'Not allocated';
       return `<tr>
-        <td><div class="lead-title">${esc(l.full_name)}</div><div class="cell-sub">${esc(l.mobile)}</div><div class="cell-sub">${esc(l.interested_program || '')}</div></td>
+        <td><div class="lead-title">${esc(l.full_name)}</div><div class="cell-sub">${esc(l.mobile)}</div><div class="lead-code-line"><span class="cell-sub">Lead ID: <strong>${esc(formatLeadCode(l))}</strong></span><button class="copy-lead-id" type="button" data-copy-lead-id="${esc(l.id)}" title="Copy Lead ID">Copy</button></div><div class="cell-sub">${esc(l.interested_program || '')}</div></td>
         <td>${esc(l.location || '—')}</td>
         <td>${esc(SOURCES[l.source] || l.source)}<div class="cell-sub">${esc(l.source_detail || '')}</div></td>
         <td><span class="stage">${esc(STAGES[l.pipeline_stage] || l.pipeline_stage)}</span></td>
@@ -440,6 +446,19 @@ fillLeadSelect();
       </tr>`;
     }).join('') : '<tr><td colspan="8" class="empty">No leads found for this filter.</td></tr>';
     document.querySelectorAll('[data-edit-lead]').forEach(b => b.onclick = () => editLead(b.dataset.editLead));
+    document.querySelectorAll('[data-copy-lead-id]').forEach(b => {
+      b.onclick = async () => {
+        const lead = state.leads.find(item => item.id === b.dataset.copyLeadId);
+        if (!lead) return;
+        const code = formatLeadCode(lead);
+        try {
+          await navigator.clipboard.writeText(code);
+          showNotice(`Lead ID ${code} copied.`);
+        } catch (err) {
+          showNotice(`Lead ID: ${code} (clipboard access unavailable; copy it manually).`);
+        }
+      };
+    });
 document.querySelectorAll('[data-lead-whatsapp]').forEach(b => {
   b.onclick = () => openLeadWhatsApp(b.dataset.leadWhatsapp);
 });
@@ -791,11 +810,11 @@ function renderAllocations() {
   function exportLeadsCsv() {
     const rows = getFilteredLeads();
     if (!rows.length) { showNotice('No leads to export for the current filter.'); return; }
-    const headers = ['Name','Mobile','Location','Lead Source','Source Details','Interested Program','Pipeline Stage','Assigned Salesperson','Allocation Status','Group Preference','Common Group Status','Class Preference','Free Class Date','Free Class Status','Course Interest','Next Follow-up','Tags','Notes','Created At'];
+    const headers = ['Lead ID','Name','Mobile','Location','Lead Source','Source Details','Interested Program','Pipeline Stage','Assigned Salesperson','Allocation Status','Group Preference','Common Group Status','Class Preference','Free Class Date','Free Class Status','Course Interest','Next Follow-up','Tags','Notes','Created At'];
     const cell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const csv = [headers, ...rows.map(l => {
       const owner = state.users.find(u => u.id === l.assigned_to);
-      return [l.full_name,l.mobile,l.location,SOURCES[l.source] || l.source,l.source_detail,l.interested_program,STAGES[l.pipeline_stage] || l.pipeline_stage,owner?.display_name || '',l.assigned_to ? 'Allocated' : 'Not allocated',l.group_preference,l.common_group_status,l.class_preference,l.free_class_date,l.free_class_status,l.course_interest,l.next_followup_at,(l.tags || []).join('; '),l.objection_reason,l.created_at];
+      return [formatLeadCode(l),l.full_name,l.mobile,l.location,SOURCES[l.source] || l.source,l.source_detail,l.interested_program,STAGES[l.pipeline_stage] || l.pipeline_stage,owner?.display_name || '',l.assigned_to ? 'Allocated' : 'Not allocated',l.group_preference,l.common_group_status,l.class_preference,l.free_class_date,l.free_class_status,l.course_interest,l.next_followup_at,(l.tags || []).join('; '),l.objection_reason,l.created_at];
     })].map(row => row.map(cell).join(',')).join('\r\n');
     const blob = new Blob(['\uFEFF', csv], {type:'text/csv;charset=utf-8;'});
     const url = URL.createObjectURL(blob);
