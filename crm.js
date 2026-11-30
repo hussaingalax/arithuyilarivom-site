@@ -352,7 +352,11 @@ fillLeadSelect();
   }
 
   function isFreeClassAttended(lead) {
-    return lead?.free_class_status === 'attended' || lead?.pipeline_stage === 'free_class_attended';
+    // An 8-week-interested pipeline stage necessarily belongs to the post-free-class funnel,
+    // even when older records do not have free_class_status updated to 'attended'.
+    return lead?.free_class_status === 'attended' ||
+      lead?.pipeline_stage === 'free_class_attended' ||
+      lead?.pipeline_stage === 'eight_week_interested';
   }
 
   function isJoinedLead(lead) {
