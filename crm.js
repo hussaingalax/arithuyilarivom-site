@@ -20,7 +20,8 @@
   allocations: [],
   users: [],
   reviews: [],
-  students: []
+  students: [],
+  activeLeadSegment: 'lead_stage'
 };
   const ADMIN = 'admin';
   const SOURCES = {
@@ -154,95 +155,97 @@
 
 
   function bindTabs() {
-
-    // Lead Stage sub-tabs (Daily Calls and Evening Review stay inside this funnel).
+    // Lead Stage and 8 Week share the same approved lead records and follow-up tools.
     document.querySelectorAll('#leadsModule .tab').forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll('#leadsModule .tab').forEach(b =>
-          b.classList.toggle('active', b === btn)
-        );
-
-        document.querySelectorAll('#leadsModule .view').forEach(v =>
-          v.classList.toggle('hidden', v.id !== btn.dataset.tab)
-        );
-
+        document.querySelectorAll('#leadsModule .tab').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#leadsModule .view').forEach(v => v.classList.toggle('hidden', v.id !== btn.dataset.tab));
         if (btn.dataset.tab === 'callsView') loadAllocations();
         if (btn.dataset.tab === 'reviewView') loadReviews();
       };
     });
 
-    // Main dashboard visibility
     function toggleDashboardSummary(show) {
       const welcome = document.querySelector('#appPanel > .welcome-row');
       const stats = document.querySelector('#appPanel > .stats-grid');
       const pipeline = $('pipelineStageSummary');
-
       welcome?.classList.toggle('hidden', !show);
       stats?.classList.toggle('hidden', !show);
       pipeline?.classList.toggle('hidden', !show || !isAdmin());
     }
 
-    // Open main dashboard
     function openModuleHome() {
       $('moduleHome').classList.remove('hidden');
       $('leadsModule').classList.add('hidden');
       $('studentsModule').classList.add('hidden');
-
       toggleDashboardSummary(false);
     }
 
-    // Open Leads module
     function openLeadsModule() {
       $('moduleHome').classList.add('hidden');
       $('leadsModule').classList.remove('hidden');
       $('studentsModule').classList.add('hidden');
-
       toggleDashboardSummary(true);
-
+      setLeadSegment('lead_stage');
       const leadsTab = document.querySelector('#leadsModule [data-tab="leadsView"]');
       if (leadsTab) leadsTab.click();
     }
 
-    // Open Students module
     async function openStudentsModule() {
       $('moduleHome').classList.add('hidden');
       $('leadsModule').classList.add('hidden');
       $('studentsModule').classList.remove('hidden');
-
       toggleDashboardSummary(false);
-
       $('studentsView').classList.remove('hidden');
-
       await loadStudents();
     }
 
-    // Main module cards
     document.querySelectorAll('[data-module]').forEach(btn => {
       btn.onclick = () => {
-        if (btn.dataset.module === 'leads') {
-          openLeadsModule();
-        }
+        if (btn.dataset.module === 'leads') openLeadsModule();
+        if (btn.dataset.module === 'students' && isAdmin()) openStudentsModule();
+      };
+    });
+    document.querySelectorAll('[data-back-dashboard]').forEach(btn => btn.onclick = openModuleHome);
 
-        if (btn.dataset.module === 'students' && isAdmin()) {
-          openStudentsModule();
-        }
+    document.querySelectorAll('[data-lead-segment]').forEach(btn => {
+      btn.onclick = () => {
+        const segment = btn.dataset.leadSegment;
+        if (segment === 'eight_week_joined' && !isAdmin()) return;
+        setLeadSegment(segment);
+        if (segment === 'eight_week_joined') renderJoinedStudents();
+        else document.querySelector('#leadsModule [data-tab="leadsView"]')?.click();
       };
     });
 
-    // Back to Dashboard buttons
-    document.querySelectorAll('[data-back-dashboard]').forEach(btn => {
-      btn.onclick = openModuleHome;
-    });
-
-    // Initial screen based on role
-    if (isAdmin()) {
-      openModuleHome();
-    } else {
-      openLeadsModule();
-    }
+    if (isAdmin()) openModuleHome();
+    else openLeadsModule();
   }
 
-  
+  function setLeadSegment(segment) {
+    state.activeLeadSegment = segment;
+    document.querySelectorAll('[data-lead-segment]').forEach(btn => btn.classList.toggle('active', btn.dataset.leadSegment === segment));
+    const joined = segment === 'eight_week_joined';
+    const subnav = document.querySelector('.lead-subnav-wrap');
+    const leadViews = document.querySelectorAll('#leadsModule > .view');
+    subnav?.classList.toggle('hidden', joined);
+    leadViews.forEach(view => view.classList.toggle('hidden', joined ? view.id !== 'joinedStudentsView' : view.id === 'joinedStudentsView'));
+    const heading = document.querySelector('#leadsView .section-heading h2');
+    const description = document.querySelector('#leadsView .section-heading .muted');
+    const addButton = $('toggleLeadForm');
+    if (heading) heading.textContent = segment === 'eight_week' ? '8 Week Prospects' : 'Lead management';
+    if (description) description.textContent = segment === 'eight_week'
+      ? 'People who attended the free class and have not joined the 8-week course.'
+      : 'Leads who have not attended the free class.';
+    if (addButton) addButton.classList.toggle('hidden', segment !== 'lead_stage');
+    if (segment !== 'lead_stage') $('leadForm').classList.add('hidden');
+    refreshSegmentStageFilters();
+    renderLeads();
+    fillLeadSelect();
+    renderAllocations();
+    renderReviews();
+  }
+
   async function refreshAll() {
     clearNotice();
     try {
@@ -342,10 +345,49 @@ fillLeadSelect();
     ).join('');
   }
 
+  function normalizedMobile(value) {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+    return digits;
+  }
+
+  function isFreeClassAttended(lead) {
+    return lead?.free_class_status === 'attended' || lead?.pipeline_stage === 'free_class_attended';
+  }
+
+  function isJoinedLead(lead) {
+    // Preserve the existing Admin-only permission on crm_students.
+    // Sales users can only use the existing final-sale pipeline stage.
+    if (!isAdmin()) return lead?.pipeline_stage === 'final_sale_closed';
+    const mobile = normalizedMobile(lead?.mobile);
+    return !!mobile && state.students.some(student => normalizedMobile(student.mobile) === mobile);
+  }
+
+  function getSegmentLeads() {
+    if (state.activeLeadSegment === 'eight_week') {
+      return state.leads.filter(lead => isFreeClassAttended(lead) && !isJoinedLead(lead));
+    }
+    return state.leads.filter(lead => !isFreeClassAttended(lead) && !isJoinedLead(lead));
+  }
+
+  function refreshSegmentStageFilters() {
+    const available = new Set(getSegmentLeads().map(lead => lead.pipeline_stage).filter(Boolean));
+    [['stageFilter', 'All stages'], ['dailyCallStageFilter', 'All stages']].forEach(([id, label]) => {
+      const select = $(id);
+      if (!select) return;
+      const previous = select.value;
+      const stages = Object.keys(STAGES).filter(stage => available.has(stage));
+      select.innerHTML = `<option value="">${label}</option>` + stages.map(stage =>
+        `<option value="${esc(stage)}">${esc(STAGES[stage])}</option>`
+      ).join('');
+      select.value = stages.includes(previous) ? previous : '';
+    });
+  }
+
   function getFilteredLeads() {
     const search = $('leadSearch').value.trim().toLowerCase();
     const stage = $('stageFilter').value;
-    return state.leads.filter(l => {
+    return getSegmentLeads().filter(l => {
       const matchSearch = !search || `${l.full_name} ${l.mobile} ${l.location || ''} ${l.source_detail || ''} ${l.interested_program || ''}`.toLowerCase().includes(search);
       if (!matchSearch || (stage && l.pipeline_stage !== stage)) return false;
       if (!isAdmin()) return true;
@@ -371,7 +413,7 @@ fillLeadSelect();
   function renderLeads() {
     const rows = getFilteredLeads();
     const countEl = $('leadFilterCount');
-    if (countEl) countEl.textContent = `Showing ${rows.length} of ${state.totalLeads} total leads`;
+    if (countEl) countEl.textContent = `Showing ${rows.length} of ${getSegmentLeads().length} leads in this section`;
     $('leadsBody').innerHTML = rows.length ? rows.map(l => {
       const owner = state.users.find(u => u.id === l.assigned_to);
       const allocationText = l.assigned_to
@@ -557,9 +599,9 @@ function openLeadWhatsApp(id) {
     const select = $('allocationLead');
     if (!select) return;
     const old = select.value;
-    select.innerHTML = '<option value="">Choose a lead</option>' + state.leads.map(l =>
+    select.innerHTML = '<option value="">Choose a lead</option>' + getSegmentLeads().map(l =>
       `<option value="${esc(l.id)}">${esc(l.full_name)} · ${esc(l.mobile)}</option>`).join('');
-    if (state.leads.some(l => l.id === old)) select.value = old;
+    if (getSegmentLeads().some(l => l.id === old)) select.value = old;
   }
   function fillSalespersonSelect() {
     const select = $('allocationSalesperson');
@@ -573,7 +615,8 @@ function renderAllocations() {
     const selectedStage = $('dailyCallStageFilter')?.value || '';
     const visibleAllocations = state.allocations.filter(a => {
       const lead = state.leads.find(l => l.id === a.lead_id);
-      return !selectedStage || lead?.pipeline_stage === selectedStage;
+      const inSegment = lead && getSegmentLeads().some(item => item.id === lead.id);
+      return inSegment && (!selectedStage || lead?.pipeline_stage === selectedStage);
     });
     $('allocationsBody').innerHTML = visibleAllocations.length ? visibleAllocations.map(a => {
       const lead = state.leads.find(l => l.id === a.lead_id);
@@ -610,7 +653,7 @@ function renderAllocations() {
   function renderReviews() {
     if (!isAdmin()) return;
     const reviewByAllocation = new Map(state.reviews.map(r => [r.allocation_id, r]));
-    const needsReview = state.allocations.filter(a => ['assigned','not_called'].includes(a.call_status));
+    const needsReview = state.allocations.filter(a => ['assigned','not_called'].includes(a.call_status) && getSegmentLeads().some(lead => lead.id === a.lead_id));
     $('reviewsBody').innerHTML = needsReview.length ? needsReview.map(a => {
       const lead = state.leads.find(l => l.id === a.lead_id);
       const person = state.users.find(u => u.id === a.salesperson_id);
@@ -821,6 +864,27 @@ function renderAllocations() {
   }
 
 
+  function renderJoinedStudents() {
+    const body = $('joinedStudentsBody');
+    if (!body) return;
+    if (!isAdmin()) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">Student records are available to Admin only.</td></tr>';
+      return;
+    }
+    const search = ($('joinedStudentSearch')?.value || '').trim().toLowerCase();
+    const rows = state.students.filter(student =>
+      !search || `${student.student_name || ''} ${student.mobile || ''} ${student.reference || ''} ${student.batch_no || ''}`.toLowerCase().includes(search)
+    );
+    body.innerHTML = rows.length ? rows.map(student => `<tr>
+      <td><div class="lead-title">${esc(student.student_name)}</div></td>
+      <td>${esc(student.mobile)}</td>
+      <td>${esc(student.batch_no || '—')}</td>
+      <td>${esc(student.reference || '—')}</td>
+      <td><span class="stage">${esc(studentCourseLabel(student.eight_week_course))}</span></td>
+      <td>${esc(studentDate(student.created_at) || '—')}</td>
+    </tr>`).join('') : '<tr><td colspan="6" class="empty">No joined students found.</td></tr>';
+  }
+
   // ==============================
   // STUDENT MANAGEMENT
   // Admin-only module
@@ -903,6 +967,8 @@ function studentDobMatch(dob, mode) {
     fillStudentFilters();
     renderStudents();
     renderStudentStats();
+    renderLeads();
+    renderJoinedStudents();
   }
 
   function fillStudentFilters() {
@@ -1229,6 +1295,8 @@ async function saveStudent(event) {
     });
     $('refreshLeads').addEventListener('click', async () => { try { await loadLeads(); renderStats(); } catch(e) { showNotice(e.message); } });
     $('exportLeads').addEventListener('click', exportLeadsCsv);
+    $('joinedStudentSearch')?.addEventListener('input', renderJoinedStudents);
+    $('refreshJoinedStudents')?.addEventListener('click', loadStudents);
     $('dailyCallStageFilter')?.addEventListener('change', renderAllocations);
     $('workDate').addEventListener('change', async () => {
       $('allocationDate').value = $('workDate').value;
