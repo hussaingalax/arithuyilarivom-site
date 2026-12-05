@@ -1150,7 +1150,7 @@ if (countEl) {
         <td>
           <div class="inline-actions">
             <a class="button button-quiet"
-               href="tel:${esc(String(s.mobile || '').replace(/[^0-9+]/g, ''))}">Call</a>
+               href="${esc(phoneCallHref(s.mobile))}">Call</a>
             <button class="button button-quiet" type="button"
               data-student-whatsapp="${esc(s.id)}">WhatsApp</button>
             <button class="button button-quiet" type="button"
