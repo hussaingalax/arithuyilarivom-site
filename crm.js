@@ -81,6 +81,16 @@
     else if (digits.length === 11 && digits.startsWith('0')) digits = `91${digits.slice(1)}`;
     return digits;
   }
+
+
+function phoneCallHref(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length === 12
+    ? `tel:+${digits}`
+    : `tel:${digits}`;
+}
+
+  
   function roleUi() {
     document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin()));
     $('userBadge').textContent = `${state.profile.display_name} · ${state.profile.role}`;
