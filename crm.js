@@ -380,20 +380,41 @@ fillLeadSelect();
     return state.leads.filter(lead => !isFreeClassAttended(lead) && !isJoinedLead(lead));
   }
 
-  function refreshSegmentStageFilters() {
-    const available = new Set(getSegmentLeads().map(lead => lead.pipeline_stage).filter(Boolean));
-    [['stageFilter', 'All stages'], ['dailyCallStageFilter', 'All stages']].forEach(([id, label]) => {
+
+function refreshSegmentStageFilters() {
+  const available = new Set(
+    getSegmentLeads().map(lead => lead.pipeline_stage).filter(Boolean)
+  );
+
+  // Salesperson-ku Admin screen-la expected stage list-ai kaattavum.
+  const salespersonStages = state.activeLeadSegment === 'eight_week'
+    ? ['free_class_attended', 'eight_week_interested']
+    : ['new_lead', 'contacted', 'free_class_pending', 'lost', 'accidental_lead'];
+
+  [['stageFilter', 'All stages'], ['dailyCallStageFilter', 'All stages']]
+    .forEach(([id, label]) => {
       const select = $(id);
       if (!select) return;
+
       const previous = select.value;
-      const stages = Object.keys(STAGES).filter(stage => available.has(stage));
-      select.innerHTML = `<option value="">${label}</option>` + stages.map(stage =>
-        `<option value="${esc(stage)}">${esc(STAGES[stage])}</option>`
-      ).join('');
+
+      // Admin existing dynamic filtering unchanged.
+      // Salesperson gets the expected complete stage list.
+      const stages = isAdmin()
+        ? Object.keys(STAGES).filter(stage => available.has(stage))
+        : salespersonStages;
+
+      select.innerHTML =
+        `<option value="">${label}</option>` +
+        stages.map(stage =>
+          `<option value="${esc(stage)}">${esc(STAGES[stage])}</option>`
+        ).join('');
+
       select.value = stages.includes(previous) ? previous : '';
     });
-  }
+}
 
+  
   function getFilteredLeads() {
     const search = $('leadSearch').value.trim().toLowerCase();
     const stage = $('stageFilter').value;
