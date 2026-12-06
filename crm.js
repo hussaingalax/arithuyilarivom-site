@@ -259,7 +259,8 @@ function phoneCallHref(value) {
   async function refreshAll() {
     clearNotice();
     try {
-      await Promise.all([loadLeads(), loadAllocations(), loadUsers()]);
+   await Promise.all([loadLeads(), loadAllocations(), loadUsers()]);
+if (isAdmin()) await loadAdminSalespersonStageSummary();
 await loadReviews();
 if (isAdmin()) await loadStudents();
       renderStats();
