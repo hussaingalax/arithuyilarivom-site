@@ -414,7 +414,6 @@ fillLeadSelect();
         return `
           <tr>
             <td>${esc(salesperson?.display_name || (salespersonId === 'unassigned' ? 'Unassigned' : 'Unknown salesperson'))}</td>
-            <td>${esc(salespersonId)}</td>
             <td>${counts.new_lead}</td>
             <td>${counts.free_class_pending}</td>
             <td>${counts.free_class_attended}</td>
