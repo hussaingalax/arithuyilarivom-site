@@ -179,10 +179,12 @@ function phoneCallHref(value) {
       const welcome = document.querySelector('#appPanel > .welcome-row');
       const stats = document.querySelector('#appPanel > .stats-grid');
       const pipeline = $('pipelineStageSummary');
-      welcome?.classList.toggle('hidden', !show);
-      stats?.classList.toggle('hidden', !show);
-      pipeline?.classList.toggle('hidden', !show || !isAdmin());
-    }
+const salespersonPipeline = $('salespersonPipelineSummary');
+
+welcome?.classList.toggle('hidden', !show);
+stats?.classList.toggle('hidden', !show);
+pipeline?.classList.toggle('hidden', !show || !isAdmin());
+salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
 
     function openModuleHome() {
       $('moduleHome').classList.remove('hidden');
