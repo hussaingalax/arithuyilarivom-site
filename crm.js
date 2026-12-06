@@ -1490,7 +1490,16 @@ async function saveStudent(event) {
     $('dailyCallStageFilter')?.addEventListener('change', renderAllocations);
     $('workDate').addEventListener('change', async () => {
       $('allocationDate').value = $('workDate').value;
-      try { await loadAllocations(); if (isAdmin()) await loadReviews(); renderStats(); } catch(e) { showNotice(e.message); }
+      try {
+  await loadAllocations();
+  if (isAdmin()) {
+    await loadAdminSalespersonStageSummary();
+    await loadReviews();
+  }
+  renderStats();
+} catch(e) {
+  showNotice(e.message);
+}
     });
     $('allocationDate').addEventListener('change', () => $('workDate').value = $('allocationDate').value);
     $('allocationForm').addEventListener('submit', createAllocation);
