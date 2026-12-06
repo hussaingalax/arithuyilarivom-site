@@ -308,6 +308,18 @@ async function loadAdminSalespersonStageSummary() {
 
   try {
     const date = $('workDate').value || isoToday();
+    const dateDisplay = $('salespersonSummaryDate');
+
+if (dateDisplay) {
+  const [year, month, day] = date.split('-').map(Number);
+  const selectedDate = new Date(year, month - 1, day);
+
+  dateDisplay.textContent = ` | Work Date: ${selectedDate.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  })}`;
+}
     const pageSize = 1000;
     let from = 0;
     const allocationRows = [];
