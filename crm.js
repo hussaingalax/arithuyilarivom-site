@@ -300,136 +300,185 @@ fillLeadSelect();
     fillAssignedSalespersonFilter();
   }
 
-  async function loadAdminSalespersonStageSummary() {
-    const host = $('salespersonPipelineCounts');
-    if (!host || !isAdmin()) return;
+async function loadAdminSalespersonStageSummary() {
+  const host = $('salespersonPipelineCounts');
+  if (!host || !isAdmin()) return;
 
-    host.innerHTML = '<tr><td colspan="6" class="empty">Loading salesperson summary…</td></tr>';
+  host.innerHTML = '<tr><td colspan="7" class="empty">Loading salesperson summary…</td></tr>';
 
-    try {
-      const date = $('workDate').value || isoToday();
-      const pageSize = 1000;
-      let from = 0;
-      const allocationRows = [];
+  try {
+    const date = $('workDate').value || isoToday();
+    const pageSize = 1000;
+    let from = 0;
+    const allocationRows = [];
 
-      // Fetch all active allocations for the selected work date.
-      // Exclude transferred allocations.
-      while (true) {
-        const { data, error } = await sb.from('crm_daily_allocations')
-          .select('lead_id,salesperson_id,call_status,created_at')
-          .eq('work_date', date)
-          .neq('call_status', 'transferred')
-          .order('created_at', { ascending: true })
-          .range(from, from + pageSize - 1);
+    // Fetch all non-transferred allocations for selected date.
+    while (true) {
+      const { data, error } = await sb.from('crm_daily_allocations')
+        .select('id,lead_id,salesperson_id,call_status,created_at')
+        .eq('work_date', date)
+        .neq('call_status', 'transferred')
+        .order('created_at', { ascending: true })
+        .range(from, from + pageSize - 1);
 
-        if (error) throw error;
+      if (error) throw error;
 
-        const page = data || [];
-        allocationRows.push(...page);
+      const page = data || [];
+      allocationRows.push(...page);
 
-        if (page.length < pageSize) break;
-        from += pageSize;
+      if (page.length < pageSize) break;
+      from += pageSize;
+    }
+
+    // Deduplicate active allocations by lead.
+    const uniqueAllocations = new Map();
+
+    allocationRows.forEach(allocation => {
+      if (allocation.lead_id && !uniqueAllocations.has(allocation.lead_id)) {
+        uniqueAllocations.set(allocation.lead_id, allocation);
       }
+    });
 
-      // One active allocation per lead is expected.
-      // Deduplicate defensively.
-      const uniqueAllocations = new Map();
+    const allocations = [...uniqueAllocations.values()];
 
-      allocationRows.forEach(allocation => {
-        if (allocation.lead_id && !uniqueAllocations.has(allocation.lead_id)) {
-          uniqueAllocations.set(allocation.lead_id, allocation);
-        }
+    if (!allocations.length) {
+      host.innerHTML = '<tr><td colspan="7" class="empty">No allocations found for this work date.</td></tr>';
+      return;
+    }
+
+    // Fetch current pipeline stages in batches.
+    const leadIds = [...new Set(allocations.map(a => a.lead_id))];
+    const stageByLead = new Map();
+
+    for (let i = 0; i < leadIds.length; i += 500) {
+      const batch = leadIds.slice(i, i + 500);
+
+      const { data, error } = await sb.from('crm_leads')
+        .select('id,pipeline_stage')
+        .in('id', batch);
+
+      if (error) throw error;
+
+      (data || []).forEach(lead => {
+        stageByLead.set(lead.id, lead.pipeline_stage);
       });
+    }
 
-      const allocations = [...uniqueAllocations.values()];
+    // Fetch review records for these allocations only.
+    const reviewedAllocationIds = new Set();
+    const allocationIds = allocations.map(a => a.id);
 
-      if (!allocations.length) {
-        host.innerHTML = '<tr><td colspan="6" class="empty">No allocations found for this work date.</td></tr>';
-        return;
-      }
+    for (let i = 0; i < allocationIds.length; i += 500) {
+      const batch = allocationIds.slice(i, i + 500);
 
-      // Fetch current pipeline stages in batches.
-      const leadIds = [...new Set(allocations.map(a => a.lead_id))];
-      const stageByLead = new Map();
+      const { data, error } = await sb.from('crm_allocation_reviews')
+        .select('allocation_id')
+        .in('allocation_id', batch);
 
-      for (let i = 0; i < leadIds.length; i += 500) {
-        const batch = leadIds.slice(i, i + 500);
+      if (error) throw error;
 
-        const { data, error } = await sb.from('crm_leads')
-          .select('id,pipeline_stage')
-          .in('id', batch);
+      (data || []).forEach(review => {
+        reviewedAllocationIds.add(review.allocation_id);
+      });
+    }
 
-        if (error) throw error;
+    const mainStages = [
+      'new_lead',
+      'free_class_pending',
+      'free_class_attended',
+      'eight_week_interested'
+    ];
 
-        (data || []).forEach(lead => {
-          stageByLead.set(lead.id, lead.pipeline_stage);
+    const createCounts = () => ({
+      new_lead: 0,
+      free_class_pending: 0,
+      free_class_attended: 0,
+      eight_week_interested: 0,
+      others: 0
+    });
+
+    const grouped = new Map();
+
+    allocations.forEach(allocation => {
+      const salespersonId = allocation.salesperson_id || 'unassigned';
+
+      if (!grouped.has(salespersonId)) {
+        grouped.set(salespersonId, {
+          allocated: createCounts(),
+          completed: createCounts(),
+          pending: createCounts()
         });
       }
 
-      const mainStages = [
-        'new_lead',
-        'free_class_pending',
-        'free_class_attended',
-        'eight_week_interested'
-      ];
+      const stage = stageByLead.get(allocation.lead_id);
+      const stageKey = mainStages.includes(stage) ? stage : 'others';
+      const counts = grouped.get(salespersonId);
 
-      const grouped = new Map();
+      // Calls Allocated Today: all active allocations.
+      counts.allocated[stageKey]++;
 
-      allocations.forEach(allocation => {
-        const salespersonId = allocation.salesperson_id || 'unassigned';
+      // Calls Completed: only call_completed.
+      if (allocation.call_status === 'call_completed') {
+        counts.completed[stageKey]++;
+      }
 
-        if (!grouped.has(salespersonId)) {
-          grouped.set(salespersonId, {
-            new_lead: 0,
-            free_class_pending: 0,
-            free_class_attended: 0,
-            eight_week_interested: 0,
-            others: 0
-          });
-        }
+      // Reason Pending: preserve existing Admin calculation.
+      if (
+        ['assigned', 'not_called'].includes(allocation.call_status) &&
+        !reviewedAllocationIds.has(allocation.id)
+      ) {
+        counts.pending[stageKey]++;
+      }
+    });
 
-        const stage = stageByLead.get(allocation.lead_id);
-        const counts = grouped.get(salespersonId);
+    const userById = new Map(
+      state.users.map(user => [user.id, user])
+    );
 
-        if (mainStages.includes(stage)) {
-          counts[stage]++;
-        } else {
-          counts.others++;
-        }
-      });
+    const rows = [...grouped.entries()].sort((a, b) => {
+      const nameA = userById.get(a[0])?.display_name || 'Unknown salesperson';
+      const nameB = userById.get(b[0])?.display_name || 'Unknown salesperson';
+      return nameA.localeCompare(nameB);
+    });
 
-      const userById = new Map(
-        state.users.map(user => [user.id, user])
-      );
+    const descriptions = [
+      ['allocated', 'Calls Allocated Today'],
+      ['completed', 'Calls Completed'],
+      ['pending', 'Reason Pending']
+    ];
 
-      const rows = [...grouped.entries()].sort((a, b) => {
-        const nameA = userById.get(a[0])?.display_name || 'Unknown salesperson';
-        const nameB = userById.get(b[0])?.display_name || 'Unknown salesperson';
-        return nameA.localeCompare(nameB);
-      });
+    host.innerHTML = rows.map(([salespersonId, counts]) => {
+      const salesperson = userById.get(salespersonId);
+      const name = salesperson?.display_name ||
+        (salespersonId === 'unassigned' ? 'Unassigned' : 'Unknown salesperson');
 
-      host.innerHTML = rows.map(([salespersonId, counts]) => {
-        const salesperson = userById.get(salespersonId);
+      return descriptions.map(([key, description], index) => {
+        const row = counts[key];
 
         return `
           <tr>
-            <td>${esc(salesperson?.display_name || (salespersonId === 'unassigned' ? 'Unassigned' : 'Unknown salesperson'))}</td>
-            <td>${counts.new_lead}</td>
-            <td>${counts.free_class_pending}</td>
-            <td>${counts.free_class_attended}</td>
-            <td>${counts.eight_week_interested}</td>
-            <td>${counts.others}</td>
+            ${index === 0
+              ? `<td rowspan="3">${esc(name)}</td>`
+              : ''}
+            <td>${description}</td>
+            <td>${row.new_lead}</td>
+            <td>${row.free_class_pending}</td>
+            <td>${row.free_class_attended}</td>
+            <td>${row.eight_week_interested}</td>
+            <td>${row.others}</td>
           </tr>
         `;
       }).join('');
+    }).join('');
 
-    } catch (err) {
-      console.error('Salesperson pipeline summary error:', err);
-      host.innerHTML = '<tr><td colspan="6" class="empty">Unable to load salesperson summary.</td></tr>';
-      showNotice(`Unable to load salesperson pipeline summary: ${err.message || err}`);
-    }
+  } catch (err) {
+    console.error('Salesperson pipeline summary error:', err);
+    host.innerHTML = '<tr><td colspan="7" class="empty">Unable to load salesperson summary.</td></tr>';
+    showNotice(`Unable to load salesperson pipeline summary: ${err.message || err}`);
   }
-  
+}
+
+    
   async function loadAllocations() {
     const date = $('workDate').value || isoToday();
 
