@@ -304,7 +304,7 @@ fillLeadSelect();
     const host = $('salespersonPipelineCounts');
     if (!host || !isAdmin()) return;
 
-    host.innerHTML = '<tr><td colspan="7" class="empty">Loading salesperson summary…</td></tr>';
+    host.innerHTML = '<tr><td colspan="6" class="empty">Loading salesperson summary…</td></tr>';
 
     try {
       const date = $('workDate').value || isoToday();
@@ -344,7 +344,7 @@ fillLeadSelect();
       const allocations = [...uniqueAllocations.values()];
 
       if (!allocations.length) {
-        host.innerHTML = '<tr><td colspan="7" class="empty">No allocations found for this work date.</td></tr>';
+        host.innerHTML = '<tr><td colspan="6" class="empty">No allocations found for this work date.</td></tr>';
         return;
       }
 
@@ -425,7 +425,7 @@ fillLeadSelect();
 
     } catch (err) {
       console.error('Salesperson pipeline summary error:', err);
-      host.innerHTML = '<tr><td colspan="7" class="empty">Unable to load salesperson summary.</td></tr>';
+      host.innerHTML = '<tr><td colspan="6" class="empty">Unable to load salesperson summary.</td></tr>';
       showNotice(`Unable to load salesperson pipeline summary: ${err.message || err}`);
     }
   }
