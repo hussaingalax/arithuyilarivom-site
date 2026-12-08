@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Free Class Registration | Arithuyil Arivom</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#f5f7fb,#e9eef5);font-family:Poppins,Arial,sans-serif;color:#111827}
+    .language-switcher{position:fixed;top:14px;right:14px;z-index:5;display:flex;gap:3px;padding:4px;background:#fff;border-radius:30px;box-shadow:0 5px 18px #0002}
+    .language-switcher button{border:0;background:transparent;color:#333;padding:8px 12px;border-radius:22px;cursor:pointer;font:600 13px Poppins,Arial}
+    .language-switcher button.active{background:#111827;color:#fff}
+    header{padding:25px 18px 20px;text-align:center;background:#111827;color:#fff}
+    header h2{margin:0;font-size:22px}
+    header p{margin:5px 0 0;font-size:13px;opacity:.8}
+    main{max-width:560px;margin:42px auto;padding:0 18px 30px}
+    .card{background:#fff;border-radius:18px;padding:34px;box-shadow:0 10px 35px #00000012}
+    .heading{text-align:center;margin-bottom:25px}
+    .heading h1{font-size:25px;line-height:1.35;margin:0 0 8px}
+    .heading p{font-size:14px;color:#64748b;margin:0}
+    .class-chip{display:inline-block;margin-top:14px;padding:8px 14px;border-radius:30px;background:#eef2ff;color:#3730a3;font-size:13px;font-weight:600}
+    .field{margin-bottom:19px}
+    label{display:block;margin-bottom:7px;font-size:14px;font-weight:600}
+    input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:10px;font:16px Poppins,Arial;outline:none}
+    input:focus{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb18}
+    .submit{width:100%;margin-top:8px;padding:16px;border:0;border-radius:11px;background:#111827;color:#fff;font:600 16px Poppins,Arial;cursor:pointer}
+    .submit:disabled{opacity:.6;cursor:not-allowed}
+    .note{text-align:center;margin:17px 0 0;color:#64748b;font-size:12px;line-height:1.6}
+    .message{display:none;text-align:center;padding:16px 4px}
+    .message .symbol{font-size:44px}
+    .message h2{margin:8px 0}
+    .message p{color:#64748b;line-height:1.7;font-size:14px}
+    .error{color:#b91c1c;background:#fef2f2;padding:12px;border-radius:9px;font-size:13px;margin-bottom:15px;display:none}
+    @media(max-width:600px){main{margin:25px auto}.card{padding:25px 20px}.heading h1{font-size:22px}}
+  </style>
+</head>
+<body>
+  <div class="language-switcher" aria-label="Language selector">
+    <button id="langTa" type="button">தமிழ்</button>
+    <button id="langEn" type="button">English</button>
+  </div>
+
+  <header>
+    <h2>Arithuyil Arivom</h2>
+    <p data-en="Unlock Your Hidden Mind Power" data-ta="உங்கள் ஆழ்மன சக்தியை அறிந்து கொள்ளுங்கள்">Unlock Your Hidden Mind Power</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div id="formSection">
+        <div class="heading">
+          <h1 data-en="Free Experience Class Registration" data-ta="இலவச அனுபவ வகுப்பு பதிவு">Free Experience Class Registration</h1>
+          <p data-en="Enter your details to reserve your free class." data-ta="இலவச வகுப்பில் பதிவு செய்ய உங்கள் விவரங்களை உள்ளிடுங்கள்.">Enter your details to reserve your free class.</p>
+          <div class="class-chip" id="classLocation">Loading class location...</div>
+        </div>
+
+        <div class="error" id="pageError" role="alert"></div>
+
+        <form id="crmRegistrationForm">
+          <div class="field">
+            <label for="fullName" data-en="Full Name" data-ta="முழுப் பெயர்">Full Name</label>
+            <input id="fullName" name="name" type="text" maxlength="120" autocomplete="name" required
+              placeholder="Enter your full name" data-placeholder-en="Enter your full name" data-placeholder-ta="உங்கள் முழுப் பெயரை உள்ளிடுங்கள்">
+          </div>
+
+          <div class="field">
+            <label for="mobile" data-en="Mobile Number" data-ta="கைபேசி எண்">Mobile Number</label>
+            <input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel"
+              maxlength="10" minlength="10" pattern="[0-9]{10}" required
+              placeholder="10-digit mobile number" data-placeholder-en="10-digit mobile number" data-placeholder-ta="10 இலக்க கைபேசி எண்">
+          </div>
+
+          <button class="submit" id="submitBtn" type="submit" data-en="Submit Registration" data-ta="பதிவைச் சமர்ப்பிக்கவும்">Submit Registration</button>
+        </form>
+        <p class="note" data-en="This is a free class registration. No payment is required on this page." data-ta="இது இலவச வகுப்பிற்கான பதிவு. இந்தப் பக்கத்தில் எந்தக் கட்டணமும் செலுத்தத் தேவையில்லை.">This is a free class registration. No payment is required on this page.</p>
+      </div>
+
+      <div class="message" id="successSection" aria-live="polite">
+        <div class="symbol">✅</div>
+        <h2 data-en="Registration Submitted!" data-ta="பதிவு வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது!">Registration Submitted!</h2>
+        <p data-en="Thank you. Your details have been received for the free class. Our team will contact you." data-ta="நன்றி. இலவச வகுப்பிற்கான உங்கள் விவரங்கள் பெறப்பட்டன. எங்கள் குழு உங்களைத் தொடர்புகொள்ளும்.">Thank you. Your details have been received for the free class. Our team will contact you.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const params = new URLSearchParams(window.location.search);
+      const cityParam = (params.get("city") || "").trim().toLowerCase();
+      const cityMap = {
+        madurai: { en: "Madurai Free Class", ta: "மதுரை இலவச வகுப்பு", value: "Madurai" },
+        chennai: { en: "Chennai Free Class", ta: "சென்னை இலவச வகுப்பு", value: "Chennai" }
+      };
+      const selectedCity = cityMap[cityParam];
+
+      let language = localStorage.getItem("freeclassLanguage");
+      if (language !== "ta" && language !== "en") language = "ta";
+
+      const $ = (id) => document.getElementById(id);
+      const text = (en, ta) => language === "ta" ? ta : en;
+
+      function applyLanguage(nextLanguage) {
+        if (!["ta", "en"].includes(nextLanguage)) return;
+        language = nextLanguage;
+        localStorage.setItem("freeclassLanguage", language);
+
+        document.querySelectorAll("[data-en]").forEach((element) => {
+          const value = language === "ta"
+            ? element.getAttribute("data-ta")
+            : element.getAttribute("data-en");
+          if (value !== null) element.textContent = value;
+        });
+
+        document.querySelectorAll("[data-placeholder-en]").forEach((element) => {
+          element.placeholder = language === "ta"
+            ? element.getAttribute("data-placeholder-ta")
+            : element.getAttribute("data-placeholder-en");
+        });
+
+        $("langTa").classList.toggle("active", language === "ta");
+        $("langEn").classList.toggle("active", language === "en");
+        document.documentElement.lang = language;
+        if (selectedCity) $("classLocation").textContent = language === "ta" ? selectedCity.ta : selectedCity.en;
+      }
+
+      $("langTa").addEventListener("click", () => applyLanguage("ta"));
+      $("langEn").addEventListener("click", () => applyLanguage("en"));
+      applyLanguage(language);
+
+      if (!selectedCity) {
+        $("pageError").style.display = "block";
+        $("pageError").textContent = text(
+          "Invalid class link. Please open the registration link shared by our team.",
+          "தவறான வகுப்பு இணைப்பு. எங்கள் குழு பகிர்ந்த பதிவு இணைப்பைத் திறக்கவும்."
+        );
+        $("submitBtn").disabled = true;
+      }
+
+      $("crmRegistrationForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!selectedCity) return;
+
+        const name = $("fullName").value.trim();
+        const mobile = $("mobile").value.trim();
+
+        if (name.length < 2) {
+          alert(text("Please enter your name.", "உங்கள் பெயரை உள்ளிடுங்கள்."));
+          return;
+        }
+        if (!/^[0-9]{10}$/.test(mobile)) {
+          alert(text("Enter a valid 10-digit mobile number.", "சரியான 10 இலக்க கைபேசி எண்ணை உள்ளிடுங்கள்."));
+          return;
+        }
+
+        const config = window.MEDITATION_CONFIG;
+        if (!config || !config.SUPABASE_URL || !config.SUPABASE_ANON_KEY || !window.supabase) {
+          alert(text("Form configuration is unavailable. Please try again later.", "படிவ அமைப்பில் சிக்கல் உள்ளது. சிறிது நேரம் கழித்து முயற்சிக்கவும்."));
+          return;
+        }
+
+        const button = $("submitBtn");
+        button.disabled = true;
+        button.textContent = text("Submitting...", "சமர்ப்பிக்கப்படுகிறது...");
+
+        try {
+          const client = window.supabase.createClient(
+            config.SUPABASE_URL,
+            config.SUPABASE_ANON_KEY
+          );
+
+          const { error } = await client
+            .from("crm_form_submissions")
+            .insert([{
+              name,
+              mobile,
+              city: selectedCity.value,
+              class_mode: "offline",
+              source: "whatsapp_quick_reply",
+              language
+            }]);
+
+          if (error) throw error;
+
+          $("formSection").style.display = "none";
+          $("successSection").style.display = "block";
+        } catch (error) {
+          console.error("CRM form submission failed:", error);
+          alert(text(
+            "Unable to submit right now. Please try again. If this continues, contact our team.",
+            "இப்போது பதிவு செய்ய முடியவில்லை. மீண்டும் முயற்சிக்கவும். தொடர்ந்து சிக்கல் இருந்தால் எங்கள் குழுவைத் தொடர்புகொள்ளவும்."
+          ));
+          button.disabled = false;
+          button.textContent = text("Submit Registration", "பதிவைச் சமர்ப்பிக்கவும்");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
