@@ -544,6 +544,46 @@
 
   
 </div>
+
+<!-- WhatsApp Bulk Report Module -->
+<section id="whatsappReportModule" class="hidden">
+  <button type="button" class="button button-quiet module-back" data-back-dashboard>
+    ← Back to Dashboard
+  </button>
+
+  <div class="section-heading">
+    <div>
+      <h2>WhatsApp Bulk Report</h2>
+      <p class="muted">Campaign-wise message delivery status</p>
+    </div>
+    <button type="button" class="button" id="refreshWhatsappReport">
+      Refresh Report
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Campaign</th>
+          <th>Status</th>
+          <th>Total</th>
+          <th>Pending</th>
+          <th>Sending</th>
+          <th>Sent</th>
+          <th>Delivered</th>
+          <th>Read</th>
+          <th>Failed</th>
+          <th>Skipped</th>
+        </tr>
+      </thead>
+      <tbody id="whatsappReportBody">
+        <tr><td colspan="10">Click refresh to load report.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+      
 <!-- End Students Module -->
       <footer class="footer">CRM workspace · Existing booking and payment modules are separate.</footer>
     </section>
