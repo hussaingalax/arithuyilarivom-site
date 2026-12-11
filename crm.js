@@ -1521,10 +1521,45 @@ async function saveStudent(event) {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
+  async function loadWhatsappBulkReport() {
+  const body = $('whatsappReportBody');
+
+  if (!isAdmin()) return;
+
+  body.innerHTML = '<tr><td colspan="10">Loading report...</td></tr>';
+
+  const { data, error } = await sb.rpc('crm_whatsapp_bulk_report');
+
+  if (error) {
+    body.innerHTML = `<tr><td colspan="10">Error: ${esc(error.message)}</td></tr>`;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    body.innerHTML = '<tr><td colspan="10">No campaign records found.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = data.map(row => `
+    <tr>
+      <td>${esc(row.campaign_name)}</td>
+      <td>${esc(row.campaign_status)}</td>
+      <td>${Number(row.total || 0)}</td>
+      <td>${Number(row.pending || 0)}</td>
+      <td>${Number(row.sending || 0)}</td>
+      <td>${Number(row.sent || 0)}</td>
+      <td>${Number(row.delivered || 0)}</td>
+      <td>${Number(row.read || 0)}</td>
+      <td>${Number(row.failed || 0)}</td>
+      <td>${Number(row.skipped || 0)}</td>
+    </tr>
+  `).join('');
+}
   
   function bindEvents() {
     $('loginForm').addEventListener('submit', login);
     $('logoutBtn').addEventListener('click', logout);
+    $('refreshWhatsappReport')?.addEventListener('click', loadWhatsappBulkReport);
     $('leadForm').addEventListener('submit', saveLead);
     $('leadStageMainTab')?.addEventListener('click', () => {
       $('leadStageMainTab').classList.add('active');
