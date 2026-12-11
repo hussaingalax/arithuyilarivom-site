@@ -190,6 +190,7 @@ salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
       $('moduleHome').classList.remove('hidden');
       $('leadsModule').classList.add('hidden');
       $('studentsModule').classList.add('hidden');
+      $('whatsappReportModule').classList.add('hidden');
       toggleDashboardSummary(false);
     }
 
@@ -197,6 +198,7 @@ salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
       $('moduleHome').classList.add('hidden');
       $('leadsModule').classList.remove('hidden');
       $('studentsModule').classList.add('hidden');
+      $('whatsappReportModule').classList.add('hidden');
       toggleDashboardSummary(true);
       setLeadSegment('lead_stage');
       const leadsTab = document.querySelector('#leadsModule [data-tab="leadsView"]');
@@ -207,6 +209,7 @@ salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
       $('moduleHome').classList.add('hidden');
       $('leadsModule').classList.add('hidden');
       $('studentsModule').classList.remove('hidden');
+      $('whatsappReportModule').classList.add('hidden');
       toggleDashboardSummary(false);
       $('studentsView').classList.remove('hidden');
       await loadStudents();
@@ -216,6 +219,7 @@ salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
       btn.onclick = () => {
         if (btn.dataset.module === 'leads') openLeadsModule();
         if (btn.dataset.module === 'students' && isAdmin()) openStudentsModule();
+        if (btn.dataset.module === 'whatsapp-report' && isAdmin()) openWhatsappReportModule();
       };
     });
     document.querySelectorAll('[data-back-dashboard]').forEach(btn => btn.onclick = openModuleHome);
