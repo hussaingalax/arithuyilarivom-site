@@ -234,6 +234,18 @@ salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
     else openLeadsModule();
   }
 
+async function openWhatsappReportModule() {
+  if (!isAdmin()) return;
+
+  $('moduleHome').classList.add('hidden');
+  $('leadsModule').classList.add('hidden');
+  $('studentsModule').classList.add('hidden');
+  $('whatsappReportModule').classList.remove('hidden');
+  toggleDashboardSummary(false);
+
+  await loadWhatsappBulkReport();
+}
+  
   function setLeadSegment(segment) {
     state.activeLeadSegment = segment;
     document.querySelectorAll('[data-lead-segment]').forEach(btn => btn.classList.toggle('active', btn.dataset.leadSegment === segment));
