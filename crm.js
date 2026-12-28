@@ -1795,6 +1795,29 @@ async function toggleClassSchedule(id) {
     $('logoutBtn').addEventListener('click', logout);
     $('refreshWhatsappReport')?.addEventListener('click', loadWhatsappBulkReport);
     $('leadForm').addEventListener('submit', saveLead);
+
+    $('classScheduleForm')?.addEventListener('submit', saveClassSchedule);
+
+$('classScheduleTableBody')?.addEventListener('click', event => {
+  const editButton = event.target.closest('[data-edit-schedule]');
+  const toggleButton = event.target.closest('[data-toggle-schedule]');
+
+  if (editButton) {
+    editClassSchedule(editButton.dataset.editSchedule);
+  }
+
+  if (toggleButton) {
+    toggleClassSchedule(toggleButton.dataset.toggleSchedule);
+  }
+});
+
+$('classScheduleForm')?.addEventListener('reset', () => {
+  state.editingClassScheduleId = null;
+
+  const button = $('classScheduleForm').querySelector('button[type="submit"]');
+  if (button) button.textContent = 'Save Class';
+});
+    
     $('leadStageMainTab')?.addEventListener('click', () => {
       $('leadStageMainTab').classList.add('active');
       $('leadForm').classList.add('hidden');
