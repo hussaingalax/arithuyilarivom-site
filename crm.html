@@ -592,6 +592,129 @@
     </table>
   </div>
 </section>
+
+<!-- Class Schedule Management -->
+<section id="classSchedulesModule" class="hidden">
+
+  <button type="button"
+          class="button button-quiet module-back"
+          data-back-dashboard>
+    ← Back to Dashboard
+  </button>
+
+  <div class="section-heading">
+    <div>
+      <h2>Class Schedule Management</h2>
+      <p class="muted">Create and manage upcoming class sessions.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <form id="classScheduleForm">
+
+      <div class="form-grid">
+
+        <div>
+          <label for="scheduleProgramName">Program Name *</label>
+          <input id="scheduleProgramName"
+                 type="text"
+                 required
+                 placeholder="Free Class">
+        </div>
+
+        <div>
+          <label for="scheduleDate">Class Date *</label>
+          <input id="scheduleDate"
+                 type="date"
+                 required>
+        </div>
+
+        <div>
+          <label for="scheduleVenue">Venue Name *</label>
+          <input id="scheduleVenue"
+                 type="text"
+                 required
+                 placeholder="Adambakkam">
+        </div>
+
+        <div>
+          <label for="scheduleLocation">Venue Location</label>
+          <input id="scheduleLocation"
+                 type="text"
+                 placeholder="Full address or online link">
+        </div>
+
+        <div>
+          <label for="scheduleStartTime">Start Time *</label>
+          <input id="scheduleStartTime"
+                 type="time"
+                 required>
+        </div>
+
+        <div>
+          <label for="scheduleEndTime">End Time *</label>
+          <input id="scheduleEndTime"
+                 type="time"
+                 required>
+        </div>
+
+        <div>
+          <label for="scheduleClassType">Class Type *</label>
+          <select id="scheduleClassType" required>
+            <option value="direct">Direct</option>
+            <option value="online">Online</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="form-actions" style="margin-top:16px">
+        <button type="submit"
+                class="button button-primary">
+          Save Class
+        </button>
+
+        <button type="reset"
+                class="button button-quiet">
+          Clear
+        </button>
+      </div>
+
+      <p id="classScheduleMessage"
+         class="message"
+         role="status"></p>
+
+    </form>
+  </div>
+
+  <div class="panel table-panel">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Class Details</th>
+            <th>Date</th>
+            <th>Venue</th>
+            <th>Time</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="classScheduleTableBody">
+          <tr>
+            <td colspan="7" class="empty">
+              Loading class schedules...
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+    </div>
+  </div>
+
+</section>
       
 <!-- End Students Module -->
       <footer class="footer">CRM workspace · Existing booking and payment modules are separate.</footer>
