@@ -195,3 +195,34 @@
     flex-wrap: wrap;
   }
 }
+
+/* Fix Lead List allocation and action column overlap */
+#leadsView .table-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+#leadsView table {
+  min-width: 1100px;
+  width: 100%;
+  table-layout: auto;
+}
+
+#leadsView table th:last-child,
+#leadsView table td:last-child {
+  position: static;
+  min-width: 150px;
+  box-shadow: none;
+}
+
+#leadsView table th:nth-last-child(2),
+#leadsView table td:nth-last-child(2) {
+  min-width: 160px;
+}
+
+#leadsView #leadsBody .inline-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  min-width: 150px;
+}
