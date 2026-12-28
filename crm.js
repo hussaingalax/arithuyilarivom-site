@@ -1113,7 +1113,7 @@ if (scheduleSelect) {
           p_free_class_status: payload.free_class_status,
           p_course_interest: payload.course_interest,
           p_objection_reason: payload.objection_reason,
-          p_next_followup_at: payload.next_followup_at
+          p_next_followup_at: payload.next_followup_at,
           p_class_schedule_id: payload.class_schedule_id
         });
 
