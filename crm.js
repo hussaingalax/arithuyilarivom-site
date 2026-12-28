@@ -166,6 +166,19 @@ function phoneCallHref(value) {
   }
 
 
+function toggleDashboardSummary(show) {
+  const welcome = document.querySelector('#appPanel > .welcome-row');
+  const stats = document.querySelector('#appPanel > .stats-grid');
+  const pipeline = $('pipelineStageSummary');
+  const salespersonPipeline = $('salespersonPipelineSummary');
+
+  welcome?.classList.toggle('hidden', !show);
+  stats?.classList.toggle('hidden', !show);
+  pipeline?.classList.toggle('hidden', !show || !isAdmin());
+  salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());
+}
+
+  
   function bindTabs() {
     // Lead Stage and 8 Week share the same approved lead records and follow-up tools.
     document.querySelectorAll('#leadsModule .tab').forEach(btn => {
@@ -177,16 +190,7 @@ function phoneCallHref(value) {
       };
     });
 
-    function toggleDashboardSummary(show) {
-      const welcome = document.querySelector('#appPanel > .welcome-row');
-      const stats = document.querySelector('#appPanel > .stats-grid');
-      const pipeline = $('pipelineStageSummary');
-const salespersonPipeline = $('salespersonPipelineSummary');
-
-welcome?.classList.toggle('hidden', !show);
-stats?.classList.toggle('hidden', !show);
-pipeline?.classList.toggle('hidden', !show || !isAdmin());
-salespersonPipeline?.classList.toggle('hidden', !show || !isAdmin());    }
+   
 
     function openModuleHome() {
       $('moduleHome').classList.remove('hidden');
