@@ -184,7 +184,22 @@
           <div><label for="leadClassPreference">Class preference</label><select id="leadClassPreference"><option value="undecided">Not decided</option><option value="direct">Direct class</option><option value="online">Online class</option></select></div>
           <div><label for="leadGroupPreference">Group preference</label><select id="leadGroupPreference"><option value="undecided">Not discussed</option><option value="common_group">Common group</option><option value="private">Private / privacy</option></select></div>
           <div><label for="leadGroupStatus">Common group status</label><select id="leadGroupStatus"><option value="not_discussed">Not discussed</option><option value="pending">Pending — remind to join</option><option value="joined">Joined</option><option value="private">Private follow-up</option></select></div>
-          <div><label for="leadFreeClassDate">Free direct class date</label><input id="leadFreeClassDate" type="date"></div>
+
+          <div class="span-2">
+  <label for="leadClassSchedule">Select Class Schedule</label>
+  <select id="leadClassSchedule">
+    <option value="">Loading class schedules...</option>
+  </select>
+  <small class="muted">
+    Select the upcoming Direct or Online class.
+  </small>
+</div>
+
+<div>
+  <label for="leadFreeClassDate">Free direct class date</label>
+  <input id="leadFreeClassDate" type="date">
+</div>
+          
           <div><label for="leadFreeClassStatus">Free class status</label><select id="leadFreeClassStatus"><option value="not_scheduled">Not scheduled</option><option value="reminder_needed">Reminder needed</option><option value="confirmed">Confirmed</option><option value="attended">Attended</option><option value="missed">Missed</option><option value="reschedule_requested">Reschedule requested</option></select></div>
           <div><label for="leadInterest">8-week course interest</label><select id="leadInterest"><option value="undecided">Undecided</option><option value="interested">Interested</option><option value="not_interested">Not interested</option></select></div>
           <div><label for="leadNextFollowup">Next follow-up</label><input id="leadNextFollowup" type="datetime-local"></div>
