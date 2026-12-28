@@ -150,3 +150,48 @@
 
 /* Shared lead count and copyable lead reference */
 .lead-count-badge{justify-self:end;white-space:nowrap}.lead-code-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px}.copy-lead-id{border:0;background:#eef3fb;color:#244a7e;border-radius:5px;padding:3px 6px;font:inherit;font-size:10px;font-weight:700;cursor:pointer}.copy-lead-id:hover{background:#dfe9f8}@media(max-width:900px){.toolbar{grid-template-columns:minmax(180px,1fr) minmax(160px,220px) auto}.lead-count-badge{justify-self:start}}@media(max-width:600px){.toolbar{grid-template-columns:1fr}.lead-count-badge{justify-self:start}}
+
+
+/* Lead List - Keep Action column visible */
+#leadsView .table-scroll {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: visible;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+#leadsView #leadsBody tr > td:last-child,
+#leadsView table thead tr > th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: #fff;
+  min-width: 145px;
+  box-shadow: -5px 0 8px rgba(23, 32, 51, 0.06);
+}
+
+#leadsView table thead tr > th:last-child {
+  background: #fafbfe;
+  z-index: 3;
+}
+
+#leadsView #leadsBody .inline-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 90px;
+}
+
+#leadsView #leadsBody .inline-actions .button {
+  white-space: nowrap;
+  text-align: center;
+}
+
+@media (min-width: 901px) {
+  #leadsView #leadsBody .inline-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
