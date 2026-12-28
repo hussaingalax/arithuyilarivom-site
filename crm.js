@@ -295,21 +295,31 @@ async function openClassSchedulesModule() {
   }
 
   async function refreshAll() {
-    clearNotice();
-    try {
-   await Promise.all([loadLeads(), loadAllocations(), loadUsers()]);
-if (isAdmin()) await loadAdminSalespersonStageSummary();
-await loadReviews();
-if (isAdmin()) await loadStudents();
-      renderStats();
-    } catch (err) {
-      showNotice(`Unable to load CRM data: ${err.message || err}`);
-    }
+  clearNotice();
+
+  try {
+    await Promise.all([
+      loadLeads(),
+      loadAllocations(),
+      loadUsers()
+    ]);
+
+    await loadLeadClassScheduleOptions();
+
+    if (isAdmin()) await loadAdminSalespersonStageSummary();
+    await loadReviews();
+    if (isAdmin()) await loadStudents();
+
+    renderStats();
+  } catch (err) {
+    showNotice(`Unable to load CRM data: ${err.message || err}`);
   }
+}
 
   async function loadLeads() {
     let query = sb.from('crm_leads')
       .select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
+.select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,class_schedule_id,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
       .order('created_at', { ascending: false }).limit(5000);
     if (!isAdmin()) query = query.eq('assigned_to', state.user.id);
     const { data, error, count } = await query;
@@ -320,7 +330,61 @@ renderLeads();
 fillLeadSelect();
 }
 
+async function loadLeadClassScheduleOptions() {
+  const select = $('leadClassSchedule');
 
+  if (!select) return;
+
+  select.innerHTML =
+    '<option value="">Select Class Schedule</option>';
+
+  const { data, error } = await sb
+    .from('crm_class_schedules')
+    .select(`
+      id,
+      program_name,
+      class_date,
+      venue_name,
+      start_time,
+      end_time,
+      class_type,
+      status
+    `)
+    .eq('status', 'active')
+    .order('class_date', { ascending: true })
+    .order('start_time', { ascending: true });
+
+  if (error) {
+    select.innerHTML =
+      '<option value="">Unable to load schedules</option>';
+
+    throw error;
+  }
+
+  (data || []).forEach(item => {
+    const date = new Date(`${item.class_date}T00:00:00`)
+      .toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: '2-digit'
+      });
+
+    const time =
+      `${String(item.start_time).slice(0, 5)} - ${String(item.end_time).slice(0, 5)}`;
+
+    const type =
+      item.class_type === 'direct' ? 'Direct' : 'Online';
+
+    const option = document.createElement('option');
+
+    option.value = item.id;
+
+    option.textContent =
+      `${item.program_name} | ${date} | ${item.venue_name} | ${time} | ${type}`;
+
+    select.appendChild(option);
+  });
+}
   
   async function loadUsers() {
     if (!isAdmin()) {
@@ -979,6 +1043,24 @@ function renderAllocations() {
     $('leadGroupPreference').value = l.group_preference || 'undecided';
     $('leadGroupStatus').value = l.common_group_status || 'not_discussed';
     $('leadFreeClassDate').value = l.free_class_date || '';
+    const scheduleSelect = $('leadClassSchedule');
+
+if (scheduleSelect) {
+  scheduleSelect.value = l.class_schedule_id || '';
+
+  // Previously selected schedule inactive ஆக இருந்தால்
+  // அதன் விவரத்தையும் Edit Form-ல் காட்டவும்.
+  if (l.class_schedule_id && !scheduleSelect.value) {
+    const oldOption = document.createElement('option');
+
+    oldOption.value = l.class_schedule_id;
+    oldOption.textContent =
+      'Previously selected schedule (inactive)';
+
+    scheduleSelect.appendChild(oldOption);
+    scheduleSelect.value = l.class_schedule_id;
+  }
+}
     $('leadFreeClassStatus').value = l.free_class_status || 'not_scheduled';
     $('leadInterest').value = l.course_interest || 'undecided';
     $('leadNextFollowup').value = l.next_followup_at ? new Date(l.next_followup_at).toISOString().slice(0,16) : '';
@@ -1007,6 +1089,7 @@ function renderAllocations() {
         common_group_status: $('leadGroupStatus').value,
         class_preference: $('leadClassPreference').value,
         free_class_date: $('leadFreeClassDate').value || null,
+        class_schedule_id: $('leadClassSchedule').value || null,
         free_class_status: $('leadFreeClassStatus').value,
         course_interest: $('leadInterest').value,
         objection_reason: $('leadReason').value.trim() || null,
@@ -1032,6 +1115,30 @@ function renderAllocations() {
           p_objection_reason: payload.objection_reason,
           p_next_followup_at: payload.next_followup_at
         });
+
+        const selectedSchedule = (state.classSchedules || []).find(
+  item => item.id === payload.class_schedule_id
+);
+
+if (payload.class_schedule_id) {
+  const { data: schedule, error: scheduleError } = await sb
+    .from('crm_class_schedules')
+    .select('id, class_date, class_type, status')
+    .eq('id', payload.class_schedule_id)
+    .maybeSingle();
+
+  if (scheduleError) throw scheduleError;
+
+  if (!schedule || schedule.status !== 'active') {
+    throw new Error(
+      'Selected class schedule is inactive. Please select an active schedule or clear it.'
+    );
+  }
+
+  payload.free_class_date = schedule.class_date;
+  payload.class_preference = schedule.class_type;
+}
+        
         if (error) throw error;
       } else {
         const insertPayload = {
