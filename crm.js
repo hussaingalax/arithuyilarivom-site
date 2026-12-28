@@ -317,10 +317,11 @@ async function openClassSchedulesModule() {
 }
 
   async function loadLeads() {
-    let query = sb.from('crm_leads')
-      .select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
-.select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,class_schedule_id,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
-      .order('created_at', { ascending: false }).limit(5000);
+    
+let query = sb.from('crm_leads')
+  .select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,class_schedule_id,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
+  .order('created_at', { ascending: false }).limit(5000);
+
     if (!isAdmin()) query = query.eq('assigned_to', state.user.id);
     const { data, error, count } = await query;
     if (error) throw error;
@@ -1069,115 +1070,126 @@ if (scheduleSelect) {
     $('leadForm').scrollIntoView({behavior:'smooth',block:'start'});
   }
 
-  async function saveLead(event) {
-    event.preventDefault();
-    const btn = $('leadForm').querySelector('button[type="submit"]');
-    btn.disabled = true;
-    setMessage('leadFormMessage','Saving…');
-    try {
-      const leadId = $('leadId').value;
-      const payload = {
-        full_name: $('leadName').value.trim(),
-        location: $('leadLocation').value.trim() || null,
-        mobile: $('leadMobile').value.trim(),
-        source: $('leadSource').value,
-        source_detail: $('leadSourceDetail').value.trim() || null,
-        interested_program: $('leadProgram').value.trim() || null,
-        pipeline_stage: $('leadStage').value,
-        tags: $('leadTags').value.split(',').map(x => x.trim()).filter(Boolean),
-        group_preference: $('leadGroupPreference').value,
-        common_group_status: $('leadGroupStatus').value,
-        class_preference: $('leadClassPreference').value,
-        free_class_date: $('leadFreeClassDate').value || null,
-        class_schedule_id: $('leadClassSchedule').value || null,
-        free_class_status: $('leadFreeClassStatus').value,
-        course_interest: $('leadInterest').value,
-        objection_reason: $('leadReason').value.trim() || null,
-        next_followup_at: localDateTimeToIso($('leadNextFollowup').value)
-      };
-      if (leadId) {
-        const { error } = await sb.rpc('crm_update_lead_with_class_schedule', {
-          p_lead_id: leadId,
-          p_full_name: payload.full_name,
-          p_location: payload.location,
-          p_mobile: payload.mobile,
-          p_source: payload.source,
-          p_source_detail: payload.source_detail,
-          p_interested_program: payload.interested_program,
-          p_pipeline_stage: payload.pipeline_stage,
-          p_tags: payload.tags,
-          p_group_preference: payload.group_preference,
-          p_common_group_status: payload.common_group_status,
-          p_class_preference: payload.class_preference,
-          p_free_class_date: payload.free_class_date,
-          p_free_class_status: payload.free_class_status,
-          p_course_interest: payload.course_interest,
-          p_objection_reason: payload.objection_reason,
-          p_next_followup_at: payload.next_followup_at,
-          p_class_schedule_id: payload.class_schedule_id
-        });
 
-        const selectedSchedule = (state.classSchedules || []).find(
-  item => item.id === payload.class_schedule_id
-);
+async function saveLead(event) {
+  event.preventDefault();
 
-if (payload.class_schedule_id) {
-  const { data: schedule, error: scheduleError } = await sb
-    .from('crm_class_schedules')
-    .select('id, class_date, class_type, status')
-    .eq('id', payload.class_schedule_id)
-    .maybeSingle();
+  const btn = $('leadForm').querySelector('button[type="submit"]');
+  btn.disabled = true;
+  setMessage('leadFormMessage', 'Saving…');
 
-  if (scheduleError) throw scheduleError;
+  try {
+    const leadId = $('leadId').value;
 
-  if (!schedule || schedule.status !== 'active') {
-    throw new Error(
-      'Selected class schedule is inactive. Please select an active schedule or clear it.'
-    );
-  }
+    const payload = {
+      full_name: $('leadName').value.trim(),
+      location: $('leadLocation').value.trim() || null,
+      mobile: $('leadMobile').value.trim(),
+      source: $('leadSource').value,
+      source_detail: $('leadSourceDetail').value.trim() || null,
+      interested_program: $('leadProgram').value.trim() || null,
+      pipeline_stage: $('leadStage').value,
+      tags: $('leadTags').value.split(',').map(x => x.trim()).filter(Boolean),
+      group_preference: $('leadGroupPreference').value,
+      common_group_status: $('leadGroupStatus').value,
+      class_preference: $('leadClassPreference').value,
+      free_class_date: $('leadFreeClassDate').value || null,
+      class_schedule_id: $('leadClassSchedule')?.value || null,
+      free_class_status: $('leadFreeClassStatus').value,
+      course_interest: $('leadInterest').value,
+      objection_reason: $('leadReason').value.trim() || null,
+      next_followup_at: localDateTimeToIso($('leadNextFollowup').value)
+    };
 
-  payload.free_class_date = schedule.class_date;
-  payload.class_preference = schedule.class_type;
-}
-        
-        if (error) throw error;
-      } else {
-        const insertPayload = {
-          ...payload,
-          created_by: state.user.id,
-          assigned_to: isAdmin() ? null : state.user.id,
-          initial_owner_id: isAdmin() ? null : state.user.id
-        };
-        const { error } = await sb.from('crm_leads').insert(insertPayload);
-        if (error) throw error;
+    // Validate selected schedule BEFORE saving the lead.
+    if (payload.class_schedule_id) {
+      const { data: schedule, error: scheduleError } = await sb
+        .from('crm_class_schedules')
+        .select('id, class_date, class_type, status')
+        .eq('id', payload.class_schedule_id)
+        .maybeSingle();
+
+      if (scheduleError) throw scheduleError;
+
+      if (!schedule || schedule.status !== 'active') {
+        throw new Error(
+          'Selected class schedule is inactive. Please select an active schedule or clear it.'
+        );
       }
-      resetLeadForm();
-      await loadLeads();
-      await loadAllocations();
-      renderStats();
-      setMessage('leadFormMessage','Lead saved.','success');
 
-} catch (err) {
-  if (err.code === '23505') {
-    setMessage(
-      'leadFormMessage',
-      'This mobile number is already registered. Please search for the existing lead.',
-      'error'
-    );
-  } else {
-    setMessage(
-      'leadFormMessage',
-      err.message || 'Unable to save lead.',
-      'error'
-    );
-  }
-} finally {
-      
-      btn.disabled = false;
+      payload.free_class_date = schedule.class_date;
+      payload.class_preference = schedule.class_type;
     }
+
+    if (leadId) {
+      const { error } = await sb.rpc('crm_update_lead_with_class_schedule', {
+        p_lead_id: leadId,
+        p_full_name: payload.full_name,
+        p_location: payload.location,
+        p_mobile: payload.mobile,
+        p_source: payload.source,
+        p_source_detail: payload.source_detail,
+        p_interested_program: payload.interested_program,
+        p_pipeline_stage: payload.pipeline_stage,
+        p_tags: payload.tags,
+        p_group_preference: payload.group_preference,
+        p_common_group_status: payload.common_group_status,
+        p_class_preference: payload.class_preference,
+        p_free_class_date: payload.free_class_date,
+        p_free_class_status: payload.free_class_status,
+        p_course_interest: payload.course_interest,
+        p_objection_reason: payload.objection_reason,
+        p_next_followup_at: payload.next_followup_at,
+        p_class_schedule_id: payload.class_schedule_id
+      });
+
+      if (error) throw error;
+
+    } else {
+      const insertPayload = {
+        ...payload,
+        created_by: state.user.id,
+        assigned_to: isAdmin() ? null : state.user.id,
+        initial_owner_id: isAdmin() ? null : state.user.id
+      };
+
+      const { error } = await sb
+        .from('crm_leads')
+        .insert(insertPayload);
+
+      if (error) throw error;
+    }
+
+    resetLeadForm();
+    await loadLeads();
+    await loadAllocations();
+    renderStats();
+
+    setMessage('leadFormMessage', 'Lead saved.', 'success');
+
+  } catch (err) {
+    console.error('Lead save error:', err);
+
+    if (err.code === '23505') {
+      setMessage(
+        'leadFormMessage',
+        'This mobile number is already registered. Please search for the existing lead.',
+        'error'
+      );
+    } else {
+      setMessage(
+        'leadFormMessage',
+        err.message || 'Unable to save lead.',
+        'error'
+      );
+    }
+
+  } finally {
+    btn.disabled = false;
   }
+}
 
-
+  
   function exportLeadsCsv() {
     const rows = getFilteredLeads();
     if (!rows.length) { showNotice('No leads to export for the current filter.'); return; }
@@ -1688,6 +1700,7 @@ async function saveStudent(event) {
 // CLASS SCHEDULE MANAGEMENT
 // ======================================
 
+
 async function loadClassSchedules() {
   const body = $('classScheduleTableBody');
   if (!body || !isAdmin()) return;
@@ -1696,23 +1709,43 @@ async function loadClassSchedules() {
     <tr><td colspan="7" class="empty">Loading schedules...</td></tr>
   `;
 
-  const { data, error } = await sb
-    .from('crm_class_schedules')
-    .select('*')
-    .order('class_date', { ascending: true })
-    .order('start_time', { ascending: true });
+  try {
+    const queryPromise = sb
+      .from('crm_class_schedules')
+      .select('*')
+      .order('class_date', { ascending: true })
+      .order('start_time', { ascending: true });
 
-  if (error) {
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(
+        new Error('Schedule loading timed out. Please refresh and try again.')
+      ), 15000);
+    });
+
+    const { data, error } = await Promise.race([
+      queryPromise,
+      timeoutPromise
+    ]);
+
+    if (error) throw error;
+
+    state.classSchedules = data || [];
+    renderClassSchedules();
+
+  } catch (error) {
+    console.error('Class schedule loading error:', error);
+
     body.innerHTML = `
-      <tr><td colspan="7" class="empty">${esc(error.message)}</td></tr>
+      <tr>
+        <td colspan="7" class="empty">
+          Unable to load schedules: ${esc(error.message || error)}
+        </td>
+      </tr>
     `;
-    return;
   }
-
-  state.classSchedules = data || [];
-  renderClassSchedules();
 }
 
+  
 function renderClassSchedules() {
   const body = $('classScheduleTableBody');
   if (!body) return;
