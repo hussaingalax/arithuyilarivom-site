@@ -21,6 +21,8 @@
   users: [],
   reviews: [],
   students: [],
+    classSchedules: [],
+editingClassScheduleId: null,
   activeLeadSegment: 'lead_stage'
 };
   const ADMIN = 'admin';
