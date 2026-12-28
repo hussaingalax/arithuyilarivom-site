@@ -1559,6 +1559,220 @@ async function saveStudent(event) {
     </tr>
   `).join('');
 }
+
+// ======================================
+// CLASS SCHEDULE MANAGEMENT
+// ======================================
+
+async function loadClassSchedules() {
+  const body = $('classScheduleTableBody');
+  if (!body || !isAdmin()) return;
+
+  body.innerHTML = `
+    <tr><td colspan="7" class="empty">Loading schedules...</td></tr>
+  `;
+
+  const { data, error } = await sb
+    .from('crm_class_schedules')
+    .select('*')
+    .order('class_date', { ascending: true })
+    .order('start_time', { ascending: true });
+
+  if (error) {
+    body.innerHTML = `
+      <tr><td colspan="7" class="empty">${esc(error.message)}</td></tr>
+    `;
+    return;
+  }
+
+  state.classSchedules = data || [];
+  renderClassSchedules();
+}
+
+function renderClassSchedules() {
+  const body = $('classScheduleTableBody');
+  if (!body) return;
+
+  if (!state.classSchedules.length) {
+    body.innerHTML = `
+      <tr><td colspan="7" class="empty">No class schedules found.</td></tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = state.classSchedules.map(item => {
+    const date = item.class_date
+      ? new Date(`${item.class_date}T00:00:00`).toLocaleDateString('en-IN')
+      : '—';
+
+    const time = `${String(item.start_time || '').slice(0, 5)} - ${String(item.end_time || '').slice(0, 5)}`;
+
+    return `
+      <tr>
+        <td>
+          <strong>${esc(item.program_name)}</strong>
+        </td>
+        <td>${esc(date)}</td>
+        <td>
+          ${esc(item.venue_name)}
+          <div class="cell-sub">${esc(item.venue_location || '')}</div>
+        </td>
+        <td>${esc(time)}</td>
+        <td>${esc(item.class_type)}</td>
+        <td>${esc(item.status)}</td>
+        <td>
+          <div class="inline-actions">
+            <button type="button"
+              class="button button-quiet"
+              data-edit-schedule="${esc(item.id)}">
+              Edit
+            </button>
+
+            <button type="button"
+              class="button button-quiet"
+              data-toggle-schedule="${esc(item.id)}">
+              ${item.status === 'active' ? 'Deactivate' : 'Activate'}
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function saveClassSchedule(event) {
+  event.preventDefault();
+
+  if (!isAdmin()) {
+    showNotice('Only Admin can manage class schedules.');
+    return;
+  }
+
+  const form = $('classScheduleForm');
+  const button = form.querySelector('button[type="submit"]');
+
+  const programName = $('scheduleProgramName').value.trim();
+  const classDate = $('scheduleDate').value;
+  const venueName = $('scheduleVenue').value.trim();
+  const venueLocation = $('scheduleLocation').value.trim();
+  const startTime = $('scheduleStartTime').value;
+  const endTime = $('scheduleEndTime').value;
+  const classType = $('scheduleClassType').value;
+
+  if (!programName || !classDate || !venueName || !startTime || !endTime) {
+    setMessage('classScheduleMessage', 'Please fill all required fields.', 'error');
+    return;
+  }
+
+  if (endTime <= startTime) {
+    setMessage('classScheduleMessage', 'End time must be after start time.', 'error');
+    return;
+  }
+
+  const payload = {
+    program_name: programName,
+    class_date: classDate,
+    venue_name: venueName,
+    venue_location: venueLocation || null,
+    start_time: startTime,
+    end_time: endTime,
+    class_type: classType,
+    updated_at: new Date().toISOString()
+  };
+
+  button.disabled = true;
+
+  try {
+    let result;
+
+    if (state.editingClassScheduleId) {
+      result = await sb
+        .from('crm_class_schedules')
+        .update(payload)
+        .eq('id', state.editingClassScheduleId);
+    } else {
+      payload.created_by = state.user.id;
+
+      result = await sb
+        .from('crm_class_schedules')
+        .insert(payload);
+    }
+
+    if (result.error) throw result.error;
+
+    setMessage(
+      'classScheduleMessage',
+      state.editingClassScheduleId
+        ? 'Class schedule updated successfully.'
+        : 'Class schedule saved successfully.',
+      'success'
+    );
+
+    form.reset();
+    state.editingClassScheduleId = null;
+    button.textContent = 'Save Class';
+
+    await loadClassSchedules();
+
+  } catch (error) {
+    setMessage(
+      'classScheduleMessage',
+      error.message || 'Unable to save class schedule.',
+      'error'
+    );
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function editClassSchedule(id) {
+  const item = state.classSchedules.find(row => row.id === id);
+  if (!item || !isAdmin()) return;
+
+  state.editingClassScheduleId = id;
+
+  $('scheduleProgramName').value = item.program_name || '';
+  $('scheduleDate').value = item.class_date || '';
+  $('scheduleVenue').value = item.venue_name || '';
+  $('scheduleLocation').value = item.venue_location || '';
+  $('scheduleStartTime').value = String(item.start_time || '').slice(0, 5);
+  $('scheduleEndTime').value = String(item.end_time || '').slice(0, 5);
+  $('scheduleClassType').value = item.class_type || 'direct';
+
+  $('classScheduleForm').querySelector('button[type="submit"]').textContent =
+    'Update Class';
+
+  $('classScheduleForm').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+
+async function toggleClassSchedule(id) {
+  if (!isAdmin()) return;
+
+  const item = state.classSchedules.find(row => row.id === id);
+  if (!item) return;
+
+  const newStatus = item.status === 'active' ? 'inactive' : 'active';
+
+  if (!confirm(`Change this class status to ${newStatus}?`)) return;
+
+  const { error } = await sb
+    .from('crm_class_schedules')
+    .update({
+      status: newStatus,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', id);
+
+  if (error) {
+    showNotice(error.message);
+    return;
+  }
+
+  await loadClassSchedules();
+}
   
   function bindEvents() {
     $('loginForm').addEventListener('submit', login);
