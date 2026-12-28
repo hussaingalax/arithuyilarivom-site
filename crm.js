@@ -1096,7 +1096,7 @@ if (scheduleSelect) {
         next_followup_at: localDateTimeToIso($('leadNextFollowup').value)
       };
       if (leadId) {
-        const { error } = await sb.rpc('crm_update_lead_with_location', {
+        const { error } = await sb.rpc('crm_update_lead_with_class_schedule', {
           p_lead_id: leadId,
           p_full_name: payload.full_name,
           p_location: payload.location,
@@ -1114,6 +1114,7 @@ if (scheduleSelect) {
           p_course_interest: payload.course_interest,
           p_objection_reason: payload.objection_reason,
           p_next_followup_at: payload.next_followup_at
+          p_class_schedule_id: payload.class_schedule_id
         });
 
         const selectedSchedule = (state.classSchedules || []).find(
