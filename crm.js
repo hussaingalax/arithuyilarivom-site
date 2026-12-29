@@ -595,34 +595,35 @@ if (dateDisplay) {
   }
 }
 
-    
-  async function loadAllocations() {
-    const date = $('workDate').value || isoToday();
+ 
+async function loadAllocations() {
+  const date = $('workDate').value || isoToday();
 
-    // The SQL RPC performs safe, idempotent follow-up allocation using the
-    // lead's existing assigned_to owner. Keep the existing read path working
-    // if the migration has not been installed yet.
-    const { error: syncError } = await sb.rpc('crm_sync_followup_allocations', {
-      p_work_date: date
-    });
-    if (syncError) {
-      const missingFunction = syncError.code === 'PGRST202' ||
-        /crm_sync_followup_allocations.*(not found|schema cache)|could not find the function/i.test(syncError.message || '');
-      if (!missingFunction) throw syncError;
-      console.warn('Automatic follow-up allocation is waiting for the approved SQL function crm_sync_followup_allocations.');
-    }
-
-    let query = sb.from('crm_daily_allocations')
-      .select('id,work_date,lead_id,salesperson_id,allocated_by,call_status,call_outcome,salesperson_note,completed_at,created_at')
-      .eq('work_date', date).order('created_at', { ascending: true }).limit(1000);
-    if (!isAdmin()) query = query.eq('salesperson_id', state.user.id);
-    const { data, error } = await query;
-    if (error) throw error;
-    state.allocations = data || [];
+  // Salespersons should not see any allocation records.
+  // Existing allocation history remains untouched in the database.
+  if (!isAdmin()) {
+    state.allocations = [];
     renderAllocations();
     renderStats();
+    return;
   }
 
+  // Admin continues to see all allocations for the selected work date.
+  const { data, error } = await sb
+    .from('crm_daily_allocations')
+    .select('id,work_date,lead_id,salesperson_id,allocated_by,call_status,call_outcome,salesperson_note,completed_at,created_at')
+    .eq('work_date', date)
+    .order('created_at', { ascending: true })
+    .limit(1000);
+
+  if (error) throw error;
+
+  state.allocations = data || [];
+  renderAllocations();
+  renderStats();
+}
+   
+ 
   async function loadReviews() {
     if (!isAdmin()) return;
     // Reviews are admin-readable only. Allocation list is used to determine rows needing review.
