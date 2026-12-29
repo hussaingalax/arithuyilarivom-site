@@ -825,55 +825,112 @@ function refreshSegmentStageFilters() {
     });
   }
 
-  function renderLeads() {
-    const rows = getFilteredLeads();
-    const countEl = $('leadFilterCount');
-    if (countEl) countEl.textContent = `Showing ${rows.length} of ${getSegmentLeads().length} leads in this section`;
-    $('leadsBody').innerHTML = rows.length ? rows.map(l => {
-      const owner = state.users.find(u => u.id === l.assigned_to);
-      const allocationText = l.assigned_to
-        ? `Allocated to ${esc(owner?.display_name || 'Salesperson')}`
-        : 'Not allocated';
-      return `<tr>
-        <td><div class="lead-title">${esc(l.full_name)}</div><div class="cell-sub">${esc(l.mobile)}</div><div class="lead-code-line"><span class="cell-sub">Lead ID: <strong>${esc(formatLeadCode(l))}</strong></span><button class="copy-lead-id" type="button" data-copy-lead-id="${esc(l.id)}" title="Copy Lead ID">Copy</button></div><div class="cell-sub">${esc(l.interested_program || '')}</div></td>
-        <td>${esc(l.location || '—')}</td>
-        <td>${esc(SOURCES[l.source] || l.source)}<div class="cell-sub">${esc(l.source_detail || '')}</div></td>
-        <td><span class="stage">${esc(STAGES[l.pipeline_stage] || l.pipeline_stage)}</span></td>
-        <td>${esc(formatDate(l.next_followup_at))}</td>
-        <td>${(l.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('') || '—'}</td>
-        <td><span class="stage">${allocationText}</span></td>
-        <td><div class="inline-actions">
-          <a class="button button-quiet" href="${esc(phoneCallHref(l.mobile))}">Call</a>
-          <button class="button button-quiet" type="button"
-  data-lead-whatsapp="${esc(l.id)}">WhatsApp</button>
-          <button class="button button-quiet" type="button" data-edit-lead="${esc(l.id)}">Edit</button>${isAdmin() && !l.assigned_to ? `<button class="button button-quiet" type="button" data-allocate-lead="${esc(l.id)}">Allocate</button>` : ''}
-        </div></td>
-      </tr>`;
-    }).join('') : '<tr><td colspan="8" class="empty">No leads found for this filter.</td></tr>';
-    document.querySelectorAll('[data-edit-lead]').forEach(b => b.onclick = () => editLead(b.dataset.editLead));
-    document.querySelectorAll('[data-copy-lead-id]').forEach(b => {
-      b.onclick = async () => {
-        const lead = state.leads.find(item => item.id === b.dataset.copyLeadId);
-        if (!lead) return;
-        const code = formatLeadCode(lead);
-        try {
-          await navigator.clipboard.writeText(code);
-          showNotice(`Lead ID ${code} copied.`);
-        } catch (err) {
-          showNotice(`Lead ID: ${code} (clipboard access unavailable; copy it manually).`);
-        }
-      };
-    });
-document.querySelectorAll('[data-lead-whatsapp]').forEach(b => {
-  b.onclick = () => openLeadWhatsApp(b.dataset.leadWhatsapp);
-});
-    document.querySelectorAll('[data-allocate-lead]').forEach(b => b.onclick = () => {
+function renderLeads() {
+  const allRows = getFilteredLeads();
+
+  const pageResult = getPaginationSlice(allRows, 'leads');
+  const rows = pageResult.rows;
+
+  const countEl = $('leadFilterCount');
+
+  if (countEl) {
+    countEl.textContent =
+      `Showing ${allRows.length} of ${getSegmentLeads().length} leads in this section`;
+  }
+
+  $('leadsBody').innerHTML = rows.length
+    ? rows.map(l => {
+        const owner = state.users.find(u => u.id === l.assigned_to);
+
+        const allocationText = l.assigned_to
+          ? `Allocated to ${esc(owner?.display_name || 'Salesperson')}`
+          : 'Not allocated';
+
+        return `<tr>
+          <td>
+            <div class="lead-title">${esc(l.full_name)}</div>
+            <div class="cell-sub">${esc(l.mobile)}</div>
+            <div class="lead-code-line">
+              <span class="cell-sub">Lead ID: <strong>${esc(formatLeadCode(l))}</strong></span>
+              <button class="copy-lead-id" type="button"
+                data-copy-lead-id="${esc(l.id)}" title="Copy Lead ID">Copy</button>
+            </div>
+            <div class="cell-sub">${esc(l.interested_program || '')}</div>
+          </td>
+
+          <td>${esc(l.location || '—')}</td>
+
+          <td>
+            ${esc(SOURCES[l.source] || l.source)}
+            <div class="cell-sub">${esc(l.source_detail || '')}</div>
+          </td>
+
+          <td>
+            <span class="stage">${esc(STAGES[l.pipeline_stage] || l.pipeline_stage)}</span>
+          </td>
+
+          <td>${esc(formatDate(l.next_followup_at))}</td>
+
+          <td>
+            ${(l.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('') || '—'}
+          </td>
+
+          <td><span class="stage">${allocationText}</span></td>
+
+          <td>
+            <div class="inline-actions">
+              <a class="button button-quiet" href="${esc(phoneCallHref(l.mobile))}">Call</a>
+
+              <button class="button button-quiet" type="button"
+                data-lead-whatsapp="${esc(l.id)}">WhatsApp</button>
+
+              <button class="button button-quiet" type="button"
+                data-edit-lead="${esc(l.id)}">Edit</button>
+
+              ${isAdmin() && !l.assigned_to
+                ? `<button class="button button-quiet" type="button"
+                    data-allocate-lead="${esc(l.id)}">Allocate</button>`
+                : ''}
+            </div>
+          </td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="8" class="empty">No leads found for this filter.</td></tr>';
+
+  renderPaginationInfo('leads', pageResult);
+
+  document.querySelectorAll('[data-edit-lead]').forEach(b => {
+    b.onclick = () => editLead(b.dataset.editLead);
+  });
+
+  document.querySelectorAll('[data-copy-lead-id]').forEach(b => {
+    b.onclick = async () => {
+      const lead = state.leads.find(item => item.id === b.dataset.copyLeadId);
+      if (!lead) return;
+
+      const code = formatLeadCode(lead);
+
+      try {
+        await navigator.clipboard.writeText(code);
+        showNotice(`Lead ID ${code} copied.`);
+      } catch (err) {
+        showNotice(`Lead ID: ${code} (clipboard access unavailable; copy it manually).`);
+      }
+    };
+  });
+
+  document.querySelectorAll('[data-lead-whatsapp]').forEach(b => {
+    b.onclick = () => openLeadWhatsApp(b.dataset.leadWhatsapp);
+  });
+
+  document.querySelectorAll('[data-allocate-lead]').forEach(b => {
+    b.onclick = () => {
       $('allocationLead').value = b.dataset.allocateLead;
       document.querySelector('[data-tab="callsView"]').click();
       $('allocationSalesperson').focus();
-    });
-  }
-
+    };
+  });
+}
 
 function buildLeadWhatsAppMessage(lead) {
   const template = $('leadMessageTemplate').value;
