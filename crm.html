@@ -268,7 +268,18 @@
           <button id="exportLeads" class="button button-primary" type="button">Export Leads CSV</button>
           <span id="leadFilterCount" class="filter-count lead-count-badge" aria-live="polite">Showing — of — leads</span>
         </div>
-        
+        <div id="leadPagination" class="panel daily-calls-toolbar">
+  <label for="leadPageSize">ஒரு பக்கத்தில்:</label>
+  <select id="leadPageSize">
+    <option value="10" selected>10</option>
+    <option value="50">50</option>
+    <option value="100">100</option>
+    <option value="200">200</option>
+  </select>
+  <span id="leadPageInfo"></span>
+  <button id="leadPrevPage" class="button button-quiet" type="button">முந்தையது</button>
+  <button id="leadNextPage" class="button button-quiet" type="button">அடுத்தது</button>
+</div>
         <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Lead</th><th>Location</th><th>Source</th><th>Stage</th><th>Next follow-up</th><th>Tags</th><th>Allocation</th><th>Action</th></tr></thead><tbody id="leadsBody"><tr><td colspan="8">Loading leads…</td></tr></tbody></table></div></div>
       </section>
 
