@@ -2249,17 +2249,20 @@ $('classScheduleForm')?.addEventListener('reset', () => {
 });
     $('stageFilter').addEventListener('change', () => {
       if ($('filterPipelineStage')) $('filterPipelineStage').value = $('stageFilter').value;
+     pagination.leads.page = 1;
       renderLeads();
     });
     ['filterFreeClassDate','filterLeadSource','filterPipelineStage','filterClassPreference','filterGroupPreference','filterCommonGroupStatus','filterFreeClassStatus','filterCourseInterest','filterNextFollowupDate','filterAllocationStatus','filterAssignedSalesperson'].forEach(id => {
       $(id)?.addEventListener('change', () => {
         if (id === 'filterPipelineStage') $('stageFilter').value = $('filterPipelineStage').value;
+       pagination.leads.page = 1;
         renderLeads();
       });
     });
     $('clearLeadFilters')?.addEventListener('click', () => {
       ['filterFreeClassDate','filterLeadSource','filterPipelineStage','filterClassPreference','filterGroupPreference','filterCommonGroupStatus','filterFreeClassStatus','filterCourseInterest','filterNextFollowupDate','filterAllocationStatus','filterAssignedSalesperson'].forEach(id => { if ($(id)) $(id).value = ''; });
       $('stageFilter').value = '';
+    pagination.leads.page = 1;
       renderLeads();
     });
     $('refreshLeads').addEventListener('click', async () => { try { await loadLeads(); renderStats(); } catch(e) { showNotice(e.message); } });
