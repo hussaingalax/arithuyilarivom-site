@@ -984,12 +984,13 @@ function openLeadWhatsApp(id) {
 
 function renderAllocations() {
     const selectedStage = $('dailyCallStageFilter')?.value || '';
-    const visibleAllocations = state.allocations.filter(a => {
-      const lead = state.leads.find(l => l.id === a.lead_id);
-      const inSegment = lead && getSegmentLeads().some(item => item.id === lead.id);
-      return inSegment && (!selectedStage || lead?.pipeline_stage === selectedStage);
-    });
-    $('allocationsBody').innerHTML = visibleAllocations.length ? visibleAllocations.map(a => {
+  const visibleAllocations = state.allocations.filter(a => {
+  const lead = state.leads.find(l => l.id === a.lead_id);
+
+  return lead &&
+    (!selectedStage || lead.pipeline_stage === selectedStage);
+});  
+  $('allocationsBody').innerHTML = visibleAllocations.length ? visibleAllocations.map(a => {
       const lead = state.leads.find(l => l.id === a.lead_id);
       const person = state.users.find(u => u.id === a.salesperson_id);
       const statusOptions = Object.entries(CALL_STATUSES).map(([k,v]) => `<option value="${k}" ${a.call_status===k?'selected':''}>${esc(v)}</option>`).join('');
