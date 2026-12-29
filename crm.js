@@ -610,17 +610,32 @@ async function loadAllocations() {
       .order('created_at', { ascending: true })
       .limit(1000);
 
-    // Admin sees all allocations.
-    // Salesperson sees only their own allocations.
     if (!isAdmin()) {
       query = query.eq('salesperson_id', state.user.id);
     }
 
     const { data, error } = await query;
-
     if (error) throw error;
 
     state.allocations = data || [];
+    state.allocationLeads = [];
+
+    const leadIds = [...new Set(
+      state.allocations.map(a => a.lead_id).filter(Boolean)
+    )];
+
+    for (let i = 0; i < leadIds.length; i += 500) {
+      const batch = leadIds.slice(i, i + 500);
+
+      const { data: leads, error: leadError } = await sb
+        .from('crm_leads')
+        .select('id,full_name,mobile,pipeline_stage,assigned_to')
+        .in('id', batch);
+
+      if (leadError) throw leadError;
+
+      state.allocationLeads.push(...(leads || []));
+    }
 
     renderAllocations();
     renderStats();
@@ -628,12 +643,12 @@ async function loadAllocations() {
   } catch (err) {
     console.error('Load allocations error:', err);
     state.allocations = [];
+    state.allocationLeads = [];
     renderAllocations();
     renderStats();
     showNotice(`Unable to load daily calls: ${err.message || err}`);
   }
-}
-   
+}   
  
   async function loadReviews() {
     if (!isAdmin()) return;
