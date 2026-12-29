@@ -331,8 +331,10 @@ let query = sb.from('crm_leads')
     if (error) throw error;
     state.leads = data || [];
 state.totalLeads = count ?? state.leads.length;
+
 renderLeads();
 fillLeadSelect();
+renderAllocations();
 }
 
 async function loadLeadClassScheduleOptions() {
