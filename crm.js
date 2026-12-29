@@ -18,6 +18,7 @@
   leads: [],
   totalLeads: 0,
   allocations: [],
+    allocationLeads: [],
   users: [],
   reviews: [],
   students: [],
