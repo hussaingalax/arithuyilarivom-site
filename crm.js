@@ -596,31 +596,40 @@ if (dateDisplay) {
 }
 
  
+
 async function loadAllocations() {
   const date = $('workDate').value || isoToday();
 
-  // Salespersons should not see any allocation records.
-  // Existing allocation history remains untouched in the database.
-  if (!isAdmin()) {
+  try {
+    let query = sb
+      .from('crm_daily_allocations')
+      .select('id,work_date,lead_id,salesperson_id,allocated_by,call_status,call_outcome,salesperson_note,completed_at,created_at')
+      .eq('work_date', date)
+      .order('created_at', { ascending: true })
+      .limit(1000);
+
+    // Admin sees all allocations.
+    // Salesperson sees only their own allocations.
+    if (!isAdmin()) {
+      query = query.eq('salesperson_id', state.user.id);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    state.allocations = data || [];
+
+    renderAllocations();
+    renderStats();
+
+  } catch (err) {
+    console.error('Load allocations error:', err);
     state.allocations = [];
     renderAllocations();
     renderStats();
-    return;
+    showNotice(`Unable to load daily calls: ${err.message || err}`);
   }
-
-  // Admin continues to see all allocations for the selected work date.
-  const { data, error } = await sb
-    .from('crm_daily_allocations')
-    .select('id,work_date,lead_id,salesperson_id,allocated_by,call_status,call_outcome,salesperson_note,completed_at,created_at')
-    .eq('work_date', date)
-    .order('created_at', { ascending: true })
-    .limit(1000);
-
-  if (error) throw error;
-
-  state.allocations = data || [];
-  renderAllocations();
-  renderStats();
 }
    
  
