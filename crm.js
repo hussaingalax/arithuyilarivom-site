@@ -372,8 +372,7 @@ let query = sb.from('crm_leads')
   .select('id,lead_code,full_name,mobile,location,source,source_detail,interested_program,pipeline_stage,tags,group_preference,common_group_status,class_preference,free_class_date,class_schedule_id,free_class_status,course_interest,objection_reason,next_followup_at,assigned_to,created_by,initial_owner_id,created_at,updated_at', { count: 'exact' })
   .order('created_at', { ascending: false }).limit(5000);
 
-    if (!isAdmin()) query = query.eq('assigned_to', state.user.id);
-    const { data, error, count } = await query;
+       const { data, error, count } = await query;
     if (error) throw error;
     state.leads = data || [];
 state.totalLeads = count ?? state.leads.length;
