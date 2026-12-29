@@ -1095,15 +1095,18 @@ function openLeadWhatsApp(id) {
       .filter(u => u.role === 'salesperson' && u.is_active)
       .map(u => `<option value="${esc(u.id)}">${esc(u.display_name)}</option>`).join('');
   }
+
 function renderAllocations() {
   const selectedStage = $('dailyCallStageFilter')?.value || '';
 
-  const visibleAllocations = state.allocations.filter(a => {
+  const allVisibleAllocations = state.allocations.filter(a => {
     const lead = state.allocationLeads.find(l => l.id === a.lead_id);
 
-    return !selectedStage ||
-      lead?.pipeline_stage === selectedStage;
+    return !selectedStage || lead?.pipeline_stage === selectedStage;
   });
+
+  const pageResult = getPaginationSlice(allVisibleAllocations, 'allocations');
+  const visibleAllocations = pageResult.rows;
 
   $('allocationsBody').innerHTML = visibleAllocations.length
     ? visibleAllocations.map(a => {
@@ -1125,12 +1128,18 @@ function renderAllocations() {
 
             <div class="inline-actions allocation-lead-actions">
               ${lead ? `
-                <a class="button button-quiet" href="${esc(phoneCallHref(lead.mobile))}">Call</a>
-                <a class="button button-quiet" href="https://wa.me/${esc(whatsappNumber(lead.mobile))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a class="button button-quiet"
+                  href="${esc(phoneCallHref(lead.mobile))}">Call</a>
+
+                <a class="button button-quiet"
+                  href="https://wa.me/${esc(whatsappNumber(lead.mobile))}"
+                  target="_blank" rel="noopener noreferrer">WhatsApp</a>
+
                 ${canEditLead ? `
                   <button class="button button-quiet" type="button"
                     data-edit-allocation-lead="${esc(lead.id)}">Edit lead</button>
                 ` : ''}
+
                 ${isAdmin() ? `
                   <button class="button button-quiet" type="button"
                     data-allocate-from-call="${esc(lead.id)}">Allocate</button>
@@ -1140,25 +1149,37 @@ function renderAllocations() {
           </td>
 
           <td>
-            <span class="stage">${esc(STAGES[lead?.pipeline_stage] || lead?.pipeline_stage || 'Unknown')}</span>
+            <span class="stage">
+              ${esc(STAGES[lead?.pipeline_stage] || lead?.pipeline_stage || 'Unknown')}
+            </span>
           </td>
 
-          <td>${esc(person?.display_name || (a.salesperson_id === state.user.id ? state.profile.display_name : 'Salesperson'))}</td>
+          <td>
+            ${esc(person?.display_name ||
+              (a.salesperson_id === state.user.id
+                ? state.profile.display_name
+                : 'Salesperson'))}
+          </td>
 
           <td>
             ${isAdmin()
               ? `<span class="stage">${esc(CALL_STATUSES[a.call_status] || a.call_status)}</span>`
-              : `<select class="small-select" data-call-status="${esc(a.id)}">${statusOptions}</select>`
+              : `<select class="small-select"
+                  data-call-status="${esc(a.id)}">${statusOptions}</select>`
             }
           </td>
 
           <td>
             ${isAdmin()
-              ? `${esc(a.call_outcome || '')}<div class="cell-sub">${esc(a.salesperson_note || '')}</div>`
+              ? `${esc(a.call_outcome || '')}
+                 <div class="cell-sub">${esc(a.salesperson_note || '')}</div>`
               : `
-                <input class="small-input" data-call-outcome="${esc(a.id)}"
+                <input class="small-input"
+                  data-call-outcome="${esc(a.id)}"
                   value="${esc(a.call_outcome || '')}" placeholder="Outcome">
-                <input class="small-input" data-call-note="${esc(a.id)}"
+
+                <input class="small-input"
+                  data-call-note="${esc(a.id)}"
                   value="${esc(a.salesperson_note || '')}" placeholder="Note">
               `
             }
@@ -1177,6 +1198,8 @@ function renderAllocations() {
         </tr>`;
       }).join('')
     : '<tr><td colspan="6" class="empty">No calls allocated for this date and stage.</td></tr>';
+
+  renderPaginationInfo('allocations', pageResult);
 
   document.querySelectorAll('[data-edit-allocation-lead]').forEach(b => {
     b.onclick = () => {
@@ -1202,14 +1225,16 @@ function renderAllocations() {
   document.querySelectorAll('[data-review-allocation]').forEach(b => {
     b.onclick = () => {
       document.querySelector('[data-tab="reviewView"]').click();
+
       const select = document.querySelector(
         `[data-review-status="${CSS.escape(b.dataset.reviewAllocation)}"]`
       );
+
       if (select) select.focus();
     };
   });
 }
-
+  
   function renderReviews() {
     if (!isAdmin()) return;
     const reviewByAllocation = new Map(state.reviews.map(r => [r.allocation_id, r]));
