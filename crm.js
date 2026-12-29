@@ -2243,7 +2243,10 @@ $('classScheduleForm')?.addEventListener('reset', () => {
       if (willOpen) filters.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     $('cancelLeadForm').addEventListener('click', resetLeadForm);
-    $('leadSearch').addEventListener('input', renderLeads);
+    $('leadSearch').addEventListener('input', () => {
+  pagination.leads.page = 1;
+  renderLeads();
+});
     $('stageFilter').addEventListener('change', () => {
       if ($('filterPipelineStage')) $('filterPipelineStage').value = $('stageFilter').value;
       renderLeads();
