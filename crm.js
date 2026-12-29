@@ -1099,12 +1099,18 @@ function openLeadWhatsApp(id) {
 function renderAllocations() {
   const selectedStage = $('dailyCallStageFilter')?.value || '';
 
+  const segmentLeadIds = new Set(
+    getSegmentLeads().map(lead => lead.id)
+  );
+
   const allVisibleAllocations = state.allocations.filter(a => {
     const lead = state.allocationLeads.find(l => l.id === a.lead_id);
 
-    return !selectedStage || lead?.pipeline_stage === selectedStage;
-  });
+    if (!lead || !segmentLeadIds.has(lead.id)) return false;
 
+    return !selectedStage || lead.pipeline_stage === selectedStage;
+  });
+  
   const pageResult = getPaginationSlice(allVisibleAllocations, 'allocations');
   const visibleAllocations = pageResult.rows;
 
