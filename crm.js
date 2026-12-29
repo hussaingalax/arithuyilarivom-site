@@ -2269,7 +2269,10 @@ $('classScheduleForm')?.addEventListener('reset', () => {
     $('exportLeads').addEventListener('click', exportLeadsCsv);
     $('joinedStudentSearch')?.addEventListener('input', renderJoinedStudents);
     $('refreshJoinedStudents')?.addEventListener('click', loadStudents);
-    $('dailyCallStageFilter')?.addEventListener('change', renderAllocations);
+    $('dailyCallStageFilter')?.addEventListener('change', () => {
+  pagination.allocations.page = 1;
+  renderAllocations();
+});
     $('workDate').addEventListener('change', async () => {
       $('allocationDate').value = $('workDate').value;
       try {
