@@ -599,44 +599,40 @@ if (dateDisplay) {
 }
 
  
-
 async function loadAllocations() {
   const date = $('workDate').value || isoToday();
 
   try {
-    let query = sb
-      .from('crm_daily_allocations')
-      .select('id,work_date,lead_id,salesperson_id,allocated_by,call_status,call_outcome,salesperson_note,completed_at,created_at')
-      .eq('work_date', date)
-      .order('created_at', { ascending: true })
-      .limit(1000);
+    const { data, error } = await sb.rpc(
+      'crm_get_daily_allocation_details',
+      { p_work_date: date }
+    );
 
-    if (!isAdmin()) {
-      query = query.eq('salesperson_id', state.user.id);
-    }
-
-    const { data, error } = await query;
     if (error) throw error;
 
-    state.allocations = data || [];
-    state.allocationLeads = [];
+    const rows = data || [];
 
-    const leadIds = [...new Set(
-      state.allocations.map(a => a.lead_id).filter(Boolean)
-    )];
+    state.allocations = rows.map(row => ({
+      id: row.allocation_id,
+      work_date: row.work_date,
+      lead_id: row.lead_id,
+      salesperson_id: row.salesperson_id,
+      allocated_by: row.allocated_by,
+      call_status: row.call_status,
+      call_outcome: row.call_outcome,
+      salesperson_note: row.salesperson_note,
+      completed_at: row.completed_at,
+      created_at: row.created_at
+    }));
 
-    for (let i = 0; i < leadIds.length; i += 500) {
-      const batch = leadIds.slice(i, i + 500);
-
-      const { data: leads, error: leadError } = await sb
-        .from('crm_leads')
-        .select('id,full_name,mobile,pipeline_stage,assigned_to')
-        .in('id', batch);
-
-      if (leadError) throw leadError;
-
-      state.allocationLeads.push(...(leads || []));
-    }
+    state.allocationLeads = rows.map(row => ({
+      id: row.lead_id,
+      full_name: row.lead_full_name,
+      mobile: row.lead_mobile,
+      location: row.lead_location,
+      pipeline_stage: row.lead_pipeline_stage,
+      assigned_to: row.lead_assigned_to
+    }));
 
     renderAllocations();
     renderStats();
@@ -649,7 +645,7 @@ async function loadAllocations() {
     renderStats();
     showNotice(`Unable to load daily calls: ${err.message || err}`);
   }
-}   
+}
  
   async function loadReviews() {
     if (!isAdmin()) return;
