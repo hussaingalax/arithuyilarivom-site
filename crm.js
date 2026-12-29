@@ -2171,7 +2171,39 @@ async function toggleClassSchedule(id) {
     $('logoutBtn').addEventListener('click', logout);
     $('refreshWhatsappReport')?.addEventListener('click', loadWhatsappBulkReport);
     $('leadForm').addEventListener('submit', saveLead);
+// Lead pagination
+$('leadPageSize')?.addEventListener('change', () => {
+  pagination.leads.pageSize = Number($('leadPageSize').value);
+  pagination.leads.page = 1;
+  renderLeads();
+});
 
+$('leadPrevPage')?.addEventListener('click', () => {
+  pagination.leads.page--;
+  renderLeads();
+});
+
+$('leadNextPage')?.addEventListener('click', () => {
+  pagination.leads.page++;
+  renderLeads();
+});
+
+// Daily Calls pagination
+$('allocationPageSize')?.addEventListener('change', () => {
+  pagination.allocations.pageSize = Number($('allocationPageSize').value);
+  pagination.allocations.page = 1;
+  renderAllocations();
+});
+
+$('allocationPrevPage')?.addEventListener('click', () => {
+  pagination.allocations.page--;
+  renderAllocations();
+});
+
+$('allocationNextPage')?.addEventListener('click', () => {
+  pagination.allocations.page++;
+  renderAllocations();
+});
     $('classScheduleForm')?.addEventListener('submit', saveClassSchedule);
 
 $('classScheduleTableBody')?.addEventListener('click', event => {
