@@ -640,10 +640,14 @@ async function loadAllocations() {
     renderPipelineStageCounts();
     $('statAllocated').textContent = state.allocations.length;
     $('statCompleted').textContent = state.allocations.filter(a => a.call_status === 'call_completed').length;
-    const reviewedIds = new Set(state.reviews.map(r => r.allocation_id));
-    $('statReasonPending').textContent = isAdmin()
-      ? state.allocations.filter(a => ['assigned','not_called'].includes(a.call_status) && !reviewedIds.has(a.id)).length
-      : '—';
+  
+const reviewedIds = new Set(state.reviews.map(r => r.allocation_id));
+
+$('statReasonPending').textContent = state.allocations.filter(a =>
+  ['assigned', 'not_called'].includes(a.call_status) &&
+  (!isAdmin() || !reviewedIds.has(a.id))
+).length;
+  
   }
 
   function renderPipelineStageCounts() {
