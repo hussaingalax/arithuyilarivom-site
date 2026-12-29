@@ -26,6 +26,51 @@
 editingClassScheduleId: null,
   activeLeadSegment: 'lead_stage'
 };
+
+const pagination = {
+  leads: {
+    page: 1,
+    pageSize: 10
+  },
+  allocations: {
+    page: 1,
+    pageSize: 10
+  }
+};
+
+function getPaginationSlice(rows, key) {
+  const config = pagination[key];
+  const totalPages = Math.max(1, Math.ceil(rows.length / config.pageSize));
+
+  config.page = Math.min(Math.max(1, config.page), totalPages);
+
+  const start = (config.page - 1) * config.pageSize;
+
+  return {
+    rows: rows.slice(start, start + config.pageSize),
+    total: rows.length,
+    totalPages,
+    start: rows.length ? start + 1 : 0,
+    end: Math.min(start + config.pageSize, rows.length)
+  };
+}
+
+function renderPaginationInfo(key, result) {
+  const prefix = key === 'leads' ? 'lead' : 'allocation';
+
+  const info = $(`${prefix}PageInfo`);
+  const previous = $(`${prefix}PrevPage`);
+  const next = $(`${prefix}NextPage`);
+
+  if (info) {
+    info.textContent =
+      `${result.start}–${result.end} / ${result.total} பதிவுகள் | பக்கம் ${pagination[key].page} / ${result.totalPages}`;
+  }
+
+  if (previous) previous.disabled = pagination[key].page <= 1;
+  if (next) next.disabled = pagination[key].page >= result.totalPages;
+}
+  
   const ADMIN = 'admin';
   const SOURCES = {
     instagram_ad:'Instagram Ad', facebook_ad:'Facebook Ad', meta_ad:'Meta Ad',
