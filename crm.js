@@ -996,46 +996,120 @@ function openLeadWhatsApp(id) {
       .filter(u => u.role === 'salesperson' && u.is_active)
       .map(u => `<option value="${esc(u.id)}">${esc(u.display_name)}</option>`).join('');
   }
-
 function renderAllocations() {
-    const selectedStage = $('dailyCallStageFilter')?.value || '';
-  const visibleAllocations = state.allocations.filter(a => {
-  const lead = state.leads.find(l => l.id === a.lead_id);
+  const selectedStage = $('dailyCallStageFilter')?.value || '';
 
-  return lead &&
-    (!selectedStage || lead.pipeline_stage === selectedStage);
-});  
-  $('allocationsBody').innerHTML = visibleAllocations.length ? visibleAllocations.map(a => {
-      const lead = state.leads.find(l => l.id === a.lead_id);
-      const person = state.users.find(u => u.id === a.salesperson_id);
-      const statusOptions = Object.entries(CALL_STATUSES).map(([k,v]) => `<option value="${k}" ${a.call_status===k?'selected':''}>${esc(v)}</option>`).join('');
-      return `<tr>
-        <td><div class="lead-title">${esc(lead?.full_name || 'Lead unavailable')}</div><div class="cell-sub">${esc(lead?.mobile || '')}</div><div class="inline-actions allocation-lead-actions">${lead ? `<a class="button button-quiet" href="${esc(phoneCallHref(lead.mobile))}">Call</a><a class="button button-quiet" href="https://wa.me/${esc(whatsappNumber(lead.mobile))}" target="_blank" rel="noopener noreferrer">WhatsApp</a><button class="button button-quiet" type="button" data-edit-allocation-lead="${esc(lead.id)}">Edit lead</button>${isAdmin() ? `<button class="button button-quiet" type="button" data-allocate-from-call="${esc(lead.id)}">Allocate</button>` : ''}` : ''}</div></td>
-        <td><span class="stage">${esc(STAGES[lead?.pipeline_stage] || lead?.pipeline_stage || 'Unknown')}</span></td>
-        <td>${esc(person?.display_name || (a.salesperson_id === state.user.id ? state.profile.display_name : 'Salesperson'))}</td>
-        <td>${isAdmin() ? `<span class="stage">${esc(CALL_STATUSES[a.call_status] || a.call_status)}</span>` : `<select class="small-select" data-call-status="${esc(a.id)}">${statusOptions}</select>`}</td>
-        <td>${isAdmin() ? `${esc(a.call_outcome || '')}<div class="cell-sub">${esc(a.salesperson_note || '')}</div>` : `<input class="small-input" data-call-outcome="${esc(a.id)}" value="${esc(a.call_outcome || '')}" placeholder="Outcome"><input class="small-input" data-call-note="${esc(a.id)}" value="${esc(a.salesperson_note || '')}" placeholder="Note">`}</td>
-        <td>${isAdmin() ? (a.call_status === 'assigned' || a.call_status === 'not_called' ? `<button class="button button-quiet" type="button" data-review-allocation="${esc(a.id)}">Review</button>` : '—') : `<button class="button button-primary" type="button" data-save-allocation="${esc(a.id)}">Save status</button>`}</td>
-      </tr>`;
-    }).join('') : '<tr><td colspan="6" class="empty">No calls allocated for this date and stage.</td></tr>';
-    document.querySelectorAll('[data-edit-allocation-lead]').forEach(b => b.onclick = () => {
+  const visibleAllocations = state.allocations.filter(a => {
+    const lead = state.allocationLeads.find(l => l.id === a.lead_id);
+
+    return !selectedStage ||
+      lead?.pipeline_stage === selectedStage;
+  });
+
+  $('allocationsBody').innerHTML = visibleAllocations.length
+    ? visibleAllocations.map(a => {
+        const lead = state.allocationLeads.find(l => l.id === a.lead_id);
+        const person = state.users.find(u => u.id === a.salesperson_id);
+
+        const canEditLead = lead &&
+          state.leads.some(l => l.id === lead.id);
+
+        const statusOptions = Object.entries(CALL_STATUSES)
+          .map(([k, v]) =>
+            `<option value="${k}" ${a.call_status === k ? 'selected' : ''}>${esc(v)}</option>`
+          ).join('');
+
+        return `<tr>
+          <td>
+            <div class="lead-title">${esc(lead?.full_name || 'Lead unavailable')}</div>
+            <div class="cell-sub">${esc(lead?.mobile || '')}</div>
+
+            <div class="inline-actions allocation-lead-actions">
+              ${lead ? `
+                <a class="button button-quiet" href="${esc(phoneCallHref(lead.mobile))}">Call</a>
+                <a class="button button-quiet" href="https://wa.me/${esc(whatsappNumber(lead.mobile))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                ${canEditLead ? `
+                  <button class="button button-quiet" type="button"
+                    data-edit-allocation-lead="${esc(lead.id)}">Edit lead</button>
+                ` : ''}
+                ${isAdmin() ? `
+                  <button class="button button-quiet" type="button"
+                    data-allocate-from-call="${esc(lead.id)}">Allocate</button>
+                ` : ''}
+              ` : ''}
+            </div>
+          </td>
+
+          <td>
+            <span class="stage">${esc(STAGES[lead?.pipeline_stage] || lead?.pipeline_stage || 'Unknown')}</span>
+          </td>
+
+          <td>${esc(person?.display_name || (a.salesperson_id === state.user.id ? state.profile.display_name : 'Salesperson'))}</td>
+
+          <td>
+            ${isAdmin()
+              ? `<span class="stage">${esc(CALL_STATUSES[a.call_status] || a.call_status)}</span>`
+              : `<select class="small-select" data-call-status="${esc(a.id)}">${statusOptions}</select>`
+            }
+          </td>
+
+          <td>
+            ${isAdmin()
+              ? `${esc(a.call_outcome || '')}<div class="cell-sub">${esc(a.salesperson_note || '')}</div>`
+              : `
+                <input class="small-input" data-call-outcome="${esc(a.id)}"
+                  value="${esc(a.call_outcome || '')}" placeholder="Outcome">
+                <input class="small-input" data-call-note="${esc(a.id)}"
+                  value="${esc(a.salesperson_note || '')}" placeholder="Note">
+              `
+            }
+          </td>
+
+          <td>
+            ${isAdmin()
+              ? (['assigned', 'not_called'].includes(a.call_status)
+                  ? `<button class="button button-quiet" type="button"
+                      data-review-allocation="${esc(a.id)}">Review</button>`
+                  : '—')
+              : `<button class="button button-primary" type="button"
+                  data-save-allocation="${esc(a.id)}">Save status</button>`
+            }
+          </td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="6" class="empty">No calls allocated for this date and stage.</td></tr>';
+
+  document.querySelectorAll('[data-edit-allocation-lead]').forEach(b => {
+    b.onclick = () => {
       document.querySelector('[data-tab="leadsView"]').click();
       editLead(b.dataset.editAllocationLead);
-    });
-    document.querySelectorAll('[data-allocate-from-call]').forEach(b => b.onclick = () => {
+    };
+  });
+
+  document.querySelectorAll('[data-allocate-from-call]').forEach(b => {
+    b.onclick = () => {
       $('allocationLead').value = b.dataset.allocateFromCall;
       $('allocationDate').value = $('workDate').value || isoToday();
       $('allocationForm').classList.remove('hidden');
       $('allocationSalesperson').focus();
-      $('allocationForm').scrollIntoView({behavior:'smooth',block:'center'});
-    });
-    document.querySelectorAll('[data-save-allocation]').forEach(b => b.onclick = () => saveAllocation(b.dataset.saveAllocation));
-    document.querySelectorAll('[data-review-allocation]').forEach(b => b.onclick = () => {
+      $('allocationForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  });
+
+  document.querySelectorAll('[data-save-allocation]').forEach(b => {
+    b.onclick = () => saveAllocation(b.dataset.saveAllocation);
+  });
+
+  document.querySelectorAll('[data-review-allocation]').forEach(b => {
+    b.onclick = () => {
       document.querySelector('[data-tab="reviewView"]').click();
-      const select = document.querySelector(`[data-review-status="${CSS.escape(b.dataset.reviewAllocation)}"]`);
+      const select = document.querySelector(
+        `[data-review-status="${CSS.escape(b.dataset.reviewAllocation)}"]`
+      );
       if (select) select.focus();
-    });
-  }
+    };
+  });
+}
 
   function renderReviews() {
     if (!isAdmin()) return;
