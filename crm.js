@@ -1113,7 +1113,7 @@ function renderAllocations() {
     const reviewByAllocation = new Map(state.reviews.map(r => [r.allocation_id, r]));
     const needsReview = state.allocations.filter(a => ['assigned','not_called'].includes(a.call_status) && getSegmentLeads().some(lead => lead.id === a.lead_id));
     $('reviewsBody').innerHTML = needsReview.length ? needsReview.map(a => {
-      const lead = state.leads.find(l => l.id === a.lead_id);
+      const lead = state.allocationLeads.find(l => l.id === a.lead_id);
       const person = state.users.find(u => u.id === a.salesperson_id);
       const review = reviewByAllocation.get(a.id);
       return `<tr>
