@@ -757,13 +757,24 @@ $('statReasonPending').textContent = state.allocations.filter(a =>
     return !!mobile && state.students.some(student => normalizedMobile(student.mobile) === mobile);
   }
 
-  function getSegmentLeads() {
-    if (state.activeLeadSegment === 'eight_week') {
-      return state.leads.filter(lead => isFreeClassAttended(lead) && !isJoinedLead(lead));
-    }
-    return state.leads.filter(lead => !isFreeClassAttended(lead) && !isJoinedLead(lead));
+ function getSegmentLeads() {
+  const eightWeekStages = [
+    'free_class_attended',
+    'eight_week_interested'
+  ];
+
+  if (state.activeLeadSegment === 'eight_week') {
+    return state.leads.filter(lead =>
+      eightWeekStages.includes(lead.pipeline_stage) &&
+      !isJoinedLead(lead)
+    );
   }
 
+  return state.leads.filter(lead =>
+    !eightWeekStages.includes(lead.pipeline_stage) &&
+    !isJoinedLead(lead)
+  );
+}
 
 function refreshSegmentStageFilters() {
   const available = new Set(
