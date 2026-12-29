@@ -1211,39 +1211,7 @@ function renderAllocations() {
   document.querySelectorAll('[data-allocate-from-call]').forEach(b => {
     b.onclick = () => {
       $('allocationLead').value = b.dataset.allocateFromCall;
-      // Lead pagination
-$('leadPageSize')?.addEventListener('change', () => {
-  pagination.leads.pageSize = Number($('leadPageSize').value);
-  pagination.leads.page = 1;
-  renderLeads();
-});
-
-$('leadPrevPage')?.addEventListener('click', () => {
-  pagination.leads.page--;
-  renderLeads();
-});
-
-$('leadNextPage')?.addEventListener('click', () => {
-  pagination.leads.page++;
-  renderLeads();
-});
-
-// Daily Calls pagination
-$('allocationPageSize')?.addEventListener('change', () => {
-  pagination.allocations.pageSize = Number($('allocationPageSize').value);
-  pagination.allocations.page = 1;
-  renderAllocations();
-});
-
-$('allocationPrevPage')?.addEventListener('click', () => {
-  pagination.allocations.page--;
-  renderAllocations();
-});
-
-$('allocationNextPage')?.addEventListener('click', () => {
-  pagination.allocations.page++;
-  renderAllocations();
-});
+  
       $('allocationDate').value = $('workDate').value || isoToday();
       $('allocationForm').classList.remove('hidden');
       $('allocationSalesperson').focus();
