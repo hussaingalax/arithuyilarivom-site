@@ -1137,6 +1137,19 @@ function renderAllocations() {
             `<option value="${k}" ${a.call_status === k ? 'selected' : ''}>${esc(v)}</option>`
           ).join('');
 
+
+const scheduleOptions = $('leadClassSchedule')
+  ? Array.from($('leadClassSchedule').options)
+      .filter(option => option.value)
+      .map(option => `
+        <option value="${esc(option.value)}"
+          ${lead?.class_schedule_id === option.value ? 'selected' : ''}>
+          ${esc(option.textContent)}
+        </option>
+      `).join('')
+  : '';
+
+      
         return `<tr>
           <td>
             <div class="lead-title">${esc(lead?.full_name || 'Lead unavailable')}</div>
