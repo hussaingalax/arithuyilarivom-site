@@ -674,6 +674,7 @@ async function loadAllocations() {
       full_name: row.lead_full_name,
       mobile: row.lead_mobile,
       location: row.lead_location,
+      class_schedule_id: row.lead_class_schedule_id,
       pipeline_stage: row.lead_pipeline_stage,
       assigned_to: row.lead_assigned_to
     }));
