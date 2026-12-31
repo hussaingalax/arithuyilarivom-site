@@ -226,3 +226,44 @@
   flex-wrap: wrap;
   min-width: 150px;
 }
+
+
+/* Lead Pagination - Compact Width Fix */
+#leadPagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+#leadPagination label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+#leadPagination select {
+  width: 90px;
+  min-width: 90px;
+  margin: 0;
+}
+
+#leadPagination #leadPageInfo {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+#leadPagination button {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  #leadPagination {
+    width: 100%;
+  }
+
+  #leadPagination #leadPageInfo {
+    white-space: normal;
+  }
+}
