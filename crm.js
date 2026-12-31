@@ -1471,28 +1471,75 @@ async function saveLead(event) {
     showNotice(`Exported ${rows.length} lead(s).`);
   }
 
-  async function saveAllocation(id) {
-    const btn = document.querySelector(`[data-save-allocation="${CSS.escape(id)}"]`);
-    if (btn) btn.disabled = true;
-    try {
-      const status = document.querySelector(`[data-call-status="${CSS.escape(id)}"]`)?.value;
-      const outcome = document.querySelector(`[data-call-outcome="${CSS.escape(id)}"]`)?.value || null;
-      const note = document.querySelector(`[data-call-note="${CSS.escape(id)}"]`)?.value || null;
-      const { error } = await sb.rpc('crm_update_daily_allocation', {
+  
+async function saveAllocation(id) {
+  const btn = document.querySelector(
+    `[data-save-allocation="${CSS.escape(id)}"]`
+  );
+
+  if (btn) btn.disabled = true;
+
+  try {
+    const status = document.querySelector(
+      `[data-call-status="${CSS.escape(id)}"]`
+    )?.value;
+
+    const outcome = document.querySelector(
+      `[data-call-outcome="${CSS.escape(id)}"]`
+    )?.value || null;
+
+    const note = document.querySelector(
+      `[data-call-note="${CSS.escape(id)}"]`
+    )?.value || null;
+
+    const leadName = document.querySelector(
+      `[data-lead-name="${CSS.escape(id)}"]`
+    )?.value?.trim() || null;
+
+    const leadLocation = document.querySelector(
+      `[data-lead-location="${CSS.escape(id)}"]`
+    )?.value?.trim() || null;
+
+    const classScheduleId = document.querySelector(
+      `[data-lead-schedule="${CSS.escape(id)}"]`
+    )?.value || null;
+
+    if (!leadName) {
+      throw new Error('Lead name cannot be empty.');
+    }
+
+    const { error } = await sb.rpc(
+      'crm_update_daily_allocation',
+      {
         p_allocation_id: id,
         p_call_status: status,
         p_call_outcome: outcome,
-        p_salesperson_note: note
-      });
-      if (error) throw error;
-      await loadAllocations();
-      renderStats();
-      showNotice('Call status saved.');
-    } catch (err) {
-      showNotice(`Could not save call status: ${err.message || err}`);
-    } finally { if (btn) btn.disabled = false; }
-  }
+        p_salesperson_note: note,
+        p_lead_name: leadName,
+        p_lead_location: leadLocation,
+        p_class_schedule_id: classScheduleId
+      }
+    );
 
+    if (error) throw error;
+
+    await loadLeads();
+    await loadAllocations();
+
+    renderStats();
+
+    showNotice('Call details and lead profile saved.');
+
+  } catch (err) {
+    showNotice(
+      `Could not save call details: ${err.message || err}`
+    );
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+  
   async function createAllocation(event) {
     event.preventDefault();
     const btn = $('allocationForm').querySelector('button[type="submit"]');
