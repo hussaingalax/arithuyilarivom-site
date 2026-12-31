@@ -1205,15 +1205,33 @@ const scheduleOptions = $('leadClassSchedule')
               : `
                 <input class="small-input"
                   data-call-outcome="${esc(a.id)}"
-                  value="${esc(a.call_outcome || '')}" placeholder="Outcome">
+                  value="${esc(a.call_outcome || '')}"
+                  placeholder="Outcome">
 
                 <input class="small-input"
                   data-call-note="${esc(a.id)}"
-                  value="${esc(a.salesperson_note || '')}" placeholder="Note">
+                  value="${esc(a.salesperson_note || '')}"
+                  placeholder="Note">
+
+                <input class="small-input"
+                  data-lead-name="${esc(a.id)}"
+                  value="${esc(lead?.full_name || '')}"
+                  placeholder="Lead Name">
+
+                <input class="small-input"
+                  data-lead-location="${esc(a.id)}"
+                  value="${esc(lead?.location || '')}"
+                  placeholder="Location">
+
+                <select class="small-select"
+                  data-lead-schedule="${esc(a.id)}">
+                  <option value="">Select Class Schedule</option>
+                  ${scheduleOptions}
+                </select>
               `
             }
           </td>
-
+         
           <td>
             ${isAdmin()
               ? (['assigned', 'not_called'].includes(a.call_status)
